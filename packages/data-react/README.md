@@ -22,8 +22,7 @@ dependencies: the app owns its `QueryClient` and its nuqs adapter.
 
 ## URL state: `@mpfrontend/data-react/shared` and `useTableUrlState`
 
-`listUrlState(protocol, {size, sizes, sort})` defines the URL state of a list over a `ListProtocol` of
-`@mpfrontend/ftg-core`: typed keys `page`, `size`, `sort` (`field.asc` or `field.desc`) and one per declared filter,
+`listUrlState(protocol, {size, sizes, sort})` defines the URL state of a list over a `ListProtocol`: typed keys `page`, `size`, `sort` (`field.asc` or `field.desc`) and one per declared filter,
 with defaults and limits. Only the sort fields and filters that the protocol declares are read; an invalid value
 falls back to its default; values equal to their defaults are left out of the URL. `read(searchParams)` gives the
 state on the server for the first render; `useListUrlState` and `useTableUrlState` give it in the browser, where each
@@ -31,3 +30,20 @@ change is a new history entry and a new size, sort or filter starts at the first
 a filter on a field the person may not view is dropped and removed from the URL on load, when a valid snapshot says so;
 a closed or expired snapshot says nothing and leaves the URL as it was linked. The scope never enters the
 URL. `scopedQueryKey` and `inScope` are the key functions of the convention.
+
+## List protocol: `@mpfrontend/data-react/shared`
+
+Since 2.0.0 the list protocol is part of this package; it was in `@mpfrontend/ftg-core`, which is removed. Import
+it from `@mpfrontend/data-react/shared`, which is safe on the server and in the browser.
+
+- `ListProtocol` declares how one backend operation pages, sorts and filters: its parameter names and encodings,
+  the page size limits, and where the answer holds the rows and the total. `ListState` is a state of a list
+  (`page`, `size`, an optional `ListSort` of a field and a direction, and the filters).
+- `checkListProtocol(document, protocol)` checks a protocol against the captured OpenAPI document and returns the
+  problems: a parameter the operation does not declare, a type or limit it does not accept, a required parameter
+  that is not sent. A test in the entity runs it.
+- `listSearchParams(protocol, state)` builds the query of a state with only the declared parameters, and
+  `listPage(protocol, body)` reads the rows and the total from an answer.
+
+A table that `ftg generate table` writes carries its own paging, sorting and filtering; the protocol serves a list a
+product writes by hand over `ResourceTable` of `@mpfrontend/ui`.

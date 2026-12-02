@@ -28,12 +28,13 @@ flowchart TD
 
 | Destination | Put it here when | Never put here |
 |---|---|---|
+| Product shell (`packages/shell`) | The document, providers, header, preference controls, locales, brands or theme that every app of the product shares | A screen, a workflow, an app's navigation items, business state |
 | Customer application | The route, copy, workflow, state, or composition exists only for an end-customer journey | Admin policy, reusable foundation behavior, provider credentials |
 | Admin application | The behavior exists only for an operator, manager, courier, support, or governance journey | Customer presentation, cross-product primitives |
 | Product-shared package | At least two product surfaces use the same product concept and the shared API is smaller than the duplicated implementation | A single caller, route composition, framework candidates, unrelated helpers |
 | DLS adapter | Product tokens, typography, assets, direction, or component semantics are mapped onto foundation primitives | API calls, authorization policy, workflows, business state |
 | BFF or presentation server | Session, token, trusted upstream, response validation, or server-only composition crosses a trust boundary | Visual state, browser-owned interaction, business authority |
-| Generated output | The checked-in contract and finite generator configuration own the file | Handwritten fixes, product copy, UI state, credentials |
+| Generated output | The captured contract and its generator (ftg, or the design lifecycle) own the file | Handwritten fixes that the generator would lose, product copy, credentials |
 | MP Frontend foundation | The capability is domain-neutral, has a stable contract, and is demonstrated by at least two independent product shapes or an explicit platform requirement | Product vocabulary, brand, routes, roles, endpoint choices, one-product convenience |
 
 The default is to keep a capability in the product. Promotion into foundation is a compatibility and
@@ -48,24 +49,60 @@ folder, but it must preserve the responsibilities.
 |---|---|---|
 | View | Rendering, accessibility semantics, local input state, and emitting user intent | Fetching, token access, response parsing, authorization decisions, business invariants |
 | Feature model or controller | Workflow state, use-case orchestration, optimistic presentation, and mapping technical outcomes to product states | Provider credentials, raw transport policy, reusable visual primitives |
-| Contract boundary | Generated request/response types and validators plus a small handwritten adapter | Product copy, navigation, component state |
+| Contract boundary | The captured contract, the models, forms and tables that ftg generates from it, and a small handwritten adapter | Product copy, navigation, component state |
 | Server adapter | Session lookup, CSRF/idempotency forwarding, trusted upstream selection, timeouts, and response validation | UI behavior or pretending that frontend visibility is backend authorization |
 
-### When logic leaves a component
+### Logic leaves components
 
-Extract logic when any answer below is yes:
+This rule holds for every team, in every app and package, from the first line of a new feature. A React
+component renders props and emits events. Any logic that can be extracted is extracted: plain logic to a util,
+logic that needs React to a custom hook.
+
+| Kind of logic | Examples | Goes to |
+|---|---|---|
+| Pure logic, no React | Parsing, validation, calculation, formatting, mapping data for display, building URLs | A function in `utils/` (or `model/` when it is a domain rule) |
+| Logic that needs React | State, effects, data fetching, URL state, subscriptions, event handling with more than one step | A custom hook in `hooks/` |
+| What may stay in the component | Choosing what to render, mapping a list to elements, passing props and handlers through | The component |
+
+Why it matters:
+
+- **Testing.** A util or a hook has its own unit test; logic left in a component is logic left untested.
+- **Reuse.** The same logic is written once, not copied between features.
+- **Reading.** A component shows its markup and its states, not its calculations.
+
+While writing or reviewing a component, check:
+
+- Does this line compute, parse, validate or format something? Move it to a util.
+- Does it hold state, run an effect or fetch data? Move it to a custom hook.
+- Would I want a unit test for it? Then it does not belong in the component.
+- Does another component have the same logic? Share it: `src/utils/`, `src/hooks/`, or a package when two apps
+  need it.
+
+Some logic has a destination because of trust, not size:
 
 | Question | Destination |
 |---|---|
-| Can the rule be tested without rendering? | A pure function in the feature model |
-| Does it coordinate more than one request or state transition? | A feature controller or use-case function |
 | Does it parse or validate an external payload? | The contract boundary, preferably generated |
 | Does it touch a token, trusted URL, cookie, or service credential? | A server-only adapter or BFF |
-| Is it only formatting a product value for display? | A pure product presentation function |
+| Does it coordinate more than one request or state transition? | A hook over a feature model or use-case function |
 | Is it only visual behavior with no product vocabulary? | A foundation primitive only after the promotion test above |
 
-Do not extract a one-line expression merely to reduce component line count. Extract because ownership,
-testability, trust, or reuse becomes clearer.
+Lint enforces what it can. The block `mpfrontend/views` of `@mpfrontend/workspace-config` applies to every file in
+a `ui/` folder (`**/src/**/ui/**`, tests excepted): a function may have a complexity of at most 8 and at most 80
+lines. Code that MP Frontend and ftg generate follows the same rule.
+
+For example, a route parameter is parsed by a util with its own test, and the screen only uses it:
+
+```ts
+// utils/parse-position.ts
+export function parsePosition(value: string | undefined): number | undefined {
+  return value !== undefined && /^\d+$/.test(value) ? Number(value) : undefined;
+}
+
+// ui/order-detail-screen.tsx
+const position = parsePosition((await params)?.position);
+if (position === undefined) notFound();
+```
 
 ### Preferred shape
 
@@ -91,11 +128,13 @@ five owners and makes both security and testing ambiguous.
 The generators write this layout; the [CLI guide](CLI-GUIDE.md) lists what each one writes and refuses.
 
 ```text
+packages/shell/                the product shell: document, providers, preferences, locales, brands, theme
 apps/<app>/
 ├── docs/                      overview.md, api-contracts.md; business-rules.md and adr/ when needed
 ├── .env.example               variable names only, never values
+├── ftg.config.ts              where ftg writes forms, tables and models; the UI kit @mpfrontend/ui/ftg
 └── src/
-    ├── app/                   thin routes, layouts and route handlers; one route per screen
+    ├── app/                   thin routes, the root layout and route handlers; one route per screen
     ├── features/<feature>/    one user workflow
     │   ├── index.ts           the public entry; code outside the feature imports only this
     │   ├── ui/                views: render state, emit intent
@@ -104,17 +143,19 @@ apps/<app>/
     │   ├── api/               feature requests and persistence
     │   └── utils/             small pure helpers used only by this feature
     ├── entities/<entity>/     types and rules shared by the features of one entity, with an index.ts
-    ├── api/generated/         generated contracts; never edited by hand
-    ├── api/server/            the hand-written server boundary beside them
-    ├── config/                typed, validated configuration
-    └── theme/                 the theme registry
+    ├── ftg/                   ftg wiring only: ftg.ui.ts, provider, request, permissions, conventions, registry, labels
+    ├── api/server/            the hand-written server boundary
+    ├── config/                typed, validated configuration and the app's navigation
+    └── theme/                 an import of the shell's theme and a re-export of its brands
 packages/<name>/               code that two apps need: tags, a public entry and the quality targets
 ```
 
-- `mpfrontend create feature` writes a feature; with `--resource` it writes a list and detail over one
-  generated read, its entity and its server boundary. `mpfrontend create route` writes one thin page per
-  screen. `mpfrontend create package` writes a shared package. Each is also an Nx generator of
+- `mpfrontend create feature` writes a screen feature. `ftg generate form` and `ftg generate table` write a form
+  or a table into the feature that owns it. `mpfrontend create route` writes one thin page per screen.
+  `mpfrontend create package` writes a shared package. The MP Frontend commands are also Nx generators of
   `@mpfrontend/nx-plugin`.
+- An app's `src/app/layout.tsx` renders `<ProductDocument>` of the shell with the app's preferences, navigation and
+  access snapshot. The app never writes `<html>`, `<body>`, providers or the header itself.
 - Every screen is a route that can be linked and refreshed. Tabs and detail views are child routes or URL
   state; a page number or a search lives in the URL, not in component state.
 - The lint rule `mpfrontend/public-entry` refuses an import into another feature's or entity's folders.
@@ -122,6 +163,18 @@ packages/<name>/               code that two apps need: tags, a public entry and
   between apps is never the answer. Lint refuses an import from one app into another.
 - Tests sit beside the code they test (`*.test.ts`, `*.test.tsx`); app-level integration tests go in
   `src/tests/`.
+
+## Tests
+
+| Where | Runner | Why |
+|---|---|---|
+| Apps and the shell package of a workspace | Vitest 5, Testing Library and jsdom; the `test` target runs `pnpm exec vitest run` | A component is tested by what a person does: clicks, typing, focus and URL state need a DOM. ftg writes its generated form and table tests with Vitest too |
+| Framework packages of MP Frontend | `node:test` through `tsx` | They hold logic and server code; the built-in runner needs no DOM and no dependency |
+
+- Query the rendered output by role, label and text, as a person finds it; do not match markup with regular
+  expressions.
+- Test a util or a hook directly. A component test covers what the component renders and the events it emits.
+- A test of server code in an app (a route handler, a server boundary) starts with `// @vitest-environment node`.
 
 ## Text and catalogs
 
@@ -136,8 +189,9 @@ is, never translated.
 
 MP Frontend ships English only, and no other language belongs in it. A product adds its own locales, left
 to right or right to left, in its own repository: it registers each one with its direction in the app's
-registry (`src/config/app.ts`) and adds a `messages/<code>.ts` catalog to every set; it may also make its
-own locale the default and only locale. The document's `lang` and `dir` follow the registry, and layout
+registry, which the shell owns (`packages/shell/src/config/app.ts`) and every app re-exports from
+`src/config/app.ts`, and adds a `messages/<code>.ts` catalog to every set of every app and of the shell (and an ftg
+label catalog in `src/ftg/labels/`); it may also make its own locale the default and only locale. The document's `lang` and `dir` follow the registry, and layout
 uses logical properties (start and end), never left and right.
 
 ## State, effects, and data access
@@ -188,12 +242,13 @@ carries a filter in a request body is shipped.
 ### Backend paging, sorting and filtering
 
 How each backend operation pages, sorts and filters (its parameter names and encodings, and where the answer holds
-the rows and the total) is declared as data: a `ListProtocol` of `@mpfrontend/ftg-core` in the entity of the
-resource. A test runs `checkListProtocol` against the captured contract, which refuses a parameter the operation does
+the rows and the total) is declared as data: a `ListProtocol` of `@mpfrontend/data-react/shared` in the entity of the
+resource (it was in `@mpfrontend/ftg-core` before 2.0.0). A test runs `checkListProtocol` against the captured contract, which refuses a parameter the operation does
 not declare, a type or limit it does not accept and a required parameter that is not sent; `listSearchParams` sends
 only the declared parameters. `ResourceTable` takes a declared `mode`: `server` shows the rows the server returned and
 never sorts, filters or pages them itself; `client` does all three over the rows it is given. There is no automatic
-switch between them.
+switch between them. A table that `ftg generate table` writes carries its own paging, sorting and filtering from the
+contract; `ListProtocol` and `ResourceTable` remain for a list a product writes by hand.
 
 ## Access in the UI
 
@@ -229,12 +284,11 @@ a role name or a token claim.
 ```mermaid
 flowchart LR
   CONTRACT[Approved backend contract] --> CAPTURE[Checked-in OpenAPI input]
-  CAPTURE --> SELECT[App ftg.config.json]
-  SELECT --> GENERATE[Generated models and validators]
-  GENERATE --> BOUNDARY[Handwritten contract boundary]
-  BOUNDARY --> FEATURE[Feature model and UI]
+  CAPTURE --> GENERATE[ftg generate form or table]
+  GENERATE --> ACCESS[ftg access]
+  ACCESS --> FEATURE[Feature hooks, utils and UI]
   FEATURE --> TARGETED[Focused tests and Nx targets]
-  TARGETED --> DRIFT[Generated check]
+  TARGETED --> DRIFT[ftg validate]
   DRIFT --> PRODUCT[Selected live product mode]
   PRODUCT --> REVIEW[Evidence and human review]
 ```
@@ -243,34 +297,35 @@ flowchart LR
    success status, response schema, failure identities, authorization, and idempotency behavior.
 2. **Update the captured contract.** The consumer repository owns an immutable, reviewable OpenAPI input.
    Do not generate from an unpinned live endpoint during a normal feature change.
-3. **Select only the operations the app uses.** Add the read or request to that app's `ftg.config.json`.
-   Choose required JSON, optional JSON, or bodyless behavior explicitly.
-4. **Generate; never hand-edit output.** Run the app's `ftg-generate` target and inspect both the generated
-   manifest and diff. A generator defect is repaired in the generator.
-5. **Bind at the trusted boundary.** The handwritten boundary selects the generated contract, validates
-   requests before forwarding and validates successful status plus response before returning it.
-6. **Implement product behavior.** Put orchestration and product state in the correct feature; keep the
-   view focused on rendering and intent.
+3. **Generate the form or table you need.** Inside the app, run `ftg generate form` or `ftg generate table` with
+   the captured contract and the operation; ftg writes it into the feature that owns it, its model into the
+   entity, and a Vitest test beside it. Inspect the diff.
+4. **Limit it.** Declare who may see and use it with `ftg access`; the app's `src/ftg/permissions.ts` reads the
+   permissions from the MP access snapshot. The server still refuses what the person may not do.
+5. **Bind at the trusted boundary.** ftg's requests go through the app's relay route
+   (`src/app/api/core/[...path]/route.ts`) to the presentation server and the BFF, never to a backend directly.
+6. **Implement product behavior.** Put orchestration and product state in hooks and the feature model, plain
+   logic in utils; keep the view focused on rendering and intent.
 7. **Test the contract and the experience.** Cover valid and invalid payloads, expected failures,
    cancellation, accessibility, localization, and the state transition the user sees.
 8. **Run focused targets first.** Use the app's format, lint, typecheck, test, and build targets for fast
    feedback.
-9. **Run the drift gate.** `generated-check` must prove that checked-in output matches the contract and
-   configuration.
+9. **Run the drift gate.** `ftg-validate` must prove that the generated forms and tables match the contract and
+   the configuration.
 10. **Run the repository gate and a real mode.** Complete the uncached gate, then exercise the feature in
     the consumer's documented local workflow. Report exactly what ran.
 
 Typical commands in a consumer Nx workspace are:
 
 ```bash
-pnpm exec nx run <app>:ftg-generate
+cd apps/<app> && pnpm exec ftg generate table --from <captured-contract> --operation <operationId> && cd -
 pnpm exec nx run <app>:format
 pnpm exec nx run <app>:format:check --skip-nx-cache
 pnpm exec nx run <app>:test --skip-nx-cache
 pnpm exec nx run <app>:lint --skip-nx-cache
 pnpm exec nx run <app>:typecheck --skip-nx-cache
 pnpm exec nx run <app>:build --skip-nx-cache
-pnpm exec nx run <app>:generated-check --skip-nx-cache
+pnpm exec nx run <app>:ftg-validate --skip-nx-cache
 pnpm check --skip-nx-cache
 ```
 
@@ -282,22 +337,26 @@ exact project names and live workflow. A passing generation command alone does n
 A generated workspace takes its formatter, lint and TypeScript configuration from
 `@mpfrontend/workspace-config`, upgraded with the MP Frontend cohort. The root `eslint.config.mjs` and
 `prettier.config.mjs` re-export the shared profile; an app or a package appends only its own additions.
-`pnpm check` runs the format check, then lint, typecheck, test, build, generated-check and catalog-check of every
+`pnpm check` runs the format check, then lint, typecheck, test, build, ftg-validate and catalog-check of every
 project. `tools/ci/check.sh` runs a frozen install and the uncached check in any CI.
 
 | Rule | What fails lint |
 |---|---|
 | Module boundaries | An app importing another app; a shared package importing an app; a dependency that crosses the `type:*`, `scope:*`, or `runtime:*` tag constraints |
 | No raw colour | Hex, `rgb()`, `rgba()`, `hsl()`, `hsla()`, and named colours in TS, TSX, and CSS, and Tailwind palette or arbitrary colour utilities such as `bg-[#123456]`, outside the theme files |
-| No hand-written CSS | A stylesheet outside the theme layer and the one global entry; class or id rules in the global entry; inline style objects other than CSS custom properties |
+| No hand-written CSS | A stylesheet outside the product theme; any rule in an app's global entry or theme file, which hold imports only; inline style objects other than CSS custom properties |
+| View size | A function in a `ui/` folder with a complexity above 8 or longer than 80 lines |
 | Logical properties | Physical left and right in class names (`ml-2`, `left-0`, `border-l`, `text-right`), inline styles (`marginLeft`) and CSS (`margin-left`, `text-align: left`), unless the workspace allows the value with a reason; use start and end forms |
 
 Colours come from design tokens (`var(--mp-*)`) and the theme file; layout comes from framework
 components and utility classes. Every app is framed by `@mpfrontend/app-layout` (skip link, header,
-navigation slot, page frame), and its only stylesheets are the global entry `src/app/globals.css`
-(imports and base element rules) and the theme file `src/theme/theme.css`, which loads after the neutral
-token fallback and holds the app's token values or imports the generated tokens of an attached design
-source. The allowed paths and tag constraints are options of the shared
+navigation slot, page frame) through the shell's `<ProductDocument>`. An app's two stylesheets hold imports only:
+the global entry `src/app/globals.css` imports Tailwind, the framework styles, ftg's styles and the app theme, and
+the app theme `src/theme/theme.css` imports `@<scope>/shell/theme.css`. The base element rules (box sizing, body,
+links, form controls, focus ring) come from an `@layer base` of `@mpfrontend/ui/styles.css`. Token values live once,
+in the shell's `src/theme/theme.css`, which loads after the neutral token fallback and may import the generated
+tokens of an attached design source; a white-label app is a named brand there. The allowed paths and tag
+constraints are options of the shared
 configuration, not edits to it. Fix the code rather than weakening a rule to make the check pass.
 
 ## Generated and handwritten ownership
@@ -305,8 +364,8 @@ configuration, not edits to it. Fix the code rather than weakening a rule to mak
 | Change needed | Edit | Then |
 |---|---|---|
 | API shape changed | Captured OpenAPI contract | Regenerate and review compatibility |
-| App starts using an existing operation | App `ftg.config.json` | Regenerate and add boundary tests |
-| Generated output is wrong for every consumer | Generator source in MP Frontend | Add a failing generator regression and prove an independent consumer |
+| App starts using an existing operation | `ftg generate form` or `ftg generate table` in that app | Limit it with `ftg access`, run `ftg-validate` |
+| Generated output is wrong for every consumer | Generator source in FTG-CLI or MP Frontend | Add a failing generator regression and prove an independent consumer |
 | Product flow or copy changed | Product feature or adapter | Run focused product tests; do not regenerate unrelated files |
 | Design semantics changed | Consumer DLS adapter or reviewed token source | Run theme/design verification; do not add business logic to the adapter |
 
@@ -316,14 +375,16 @@ Generated files are checked in so drift and review are possible. They are output
 
 - [ ] The product owner and surface are named.
 - [ ] The placement decision follows the table, or an approved exception is recorded.
-- [ ] UI renders state and emits intent; testable workflow logic is outside the component.
+- [ ] UI renders state and emits intent. No line in a component computes, parses, validates or formats (a util),
+  holds state, runs an effect or fetches (a hook), or is logic another component repeats (shared).
 - [ ] Trusted session and upstream behavior stays server-side.
 - [ ] No generated file was edited by hand.
 - [ ] Contract method, path, body profile, success status, and response are validated.
 - [ ] Backend authorization is not replaced by UI visibility.
 - [ ] Expected failure, loading, empty, success, and retry states are deliberate.
 - [ ] Accessibility, localization, direction, and cancellation are covered where applicable.
-- [ ] Focused targets, generated drift, the uncached repository gate, and a real local mode are reported.
+- [ ] Utils and hooks have their own tests; app and shell tests use Vitest and Testing Library.
+- [ ] Focused targets, `ftg-validate`, the uncached repository gate, and a real local mode are reported.
 - [ ] A product-specific workaround was not placed in foundation.
 
 An agent must stop and ask when the business owner, API contract, permission model, or target surface is
@@ -341,7 +402,8 @@ ambiguous. It must not choose a business rule merely because one implementation 
 | TanStack, [TanStack Query](https://tanstack.com/query/latest/docs/framework/react/overview) | Server state is a cache owned by the app and keyed by what it depends on, apart from client state |
 | nuqs, [Type-safe search params state](https://nuqs.dev/docs) | Typed URL state with defaults, read the same way on the server and in the browser |
 | OWASP, [A01:2021 Broken Access Control](https://owasp.org/Top10/A01_2021-Broken_Access_Control/) | Access is enforced in trusted server code; the UI's snapshot only presents the server's decision, and whatever it does not grant is denied |
-| Testing Library, [Guiding Principles](https://testing-library.com/docs/guiding-principles) | Tests emphasize observable behavior over implementation detail |
+| Testing Library, [Guiding Principles](https://testing-library.com/docs/guiding-principles), and [Vitest](https://vitest.dev/guide/) | Tests emphasize observable behavior over implementation detail, in a DOM for apps and the shell |
+| Frontend Patterns, [Separation of concerns](https://frontendpatterns.dev/separation-of-concerns) | Logic leaves components: plain logic to utils, React logic to hooks |
 | Unicode, [ICU MessageFormat](https://unicode-org.github.io/icu/userguide/format_parse/messages/) | Messages with named parameters, plural and select rules per locale, placed by each translation |
 | OpenAPI Initiative, [Specification](https://spec.openapis.org/oas/latest.html) | The captured API description is a reviewed contract input |
 | Robert C. Martin, *Clean Architecture* (2017) | Dependencies point toward stable policy rather than transport and frameworks |

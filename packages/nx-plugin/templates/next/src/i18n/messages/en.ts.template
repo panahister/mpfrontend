@@ -2,17 +2,10 @@ import { defineMessages } from '@mpfrontend/i18n';
 
 export default defineMessages({
   description: 'Independent MP Frontend consumer',
-  skipToContent: 'Skip to content',
-  navigation: 'Main navigation',
-  catalog: 'Catalog',
-  components: 'Components',
+  home: 'Home',
   docs: 'API documentation',
-  componentsTitle: 'MP Frontend component foundation',
-  continue: 'Continue',
-  fieldLabel: 'Field label',
-  fieldPlaceholder: 'Enter value',
-  fieldHelper: 'Helper text',
-  account: 'Account',
-  selectOption: 'Select an option',
-  exampleAccount: 'Example account',
+  homeTitle: 'Welcome',
+  homeIntro: 'Forms and tables are generated from the API contract with ftg. Screens of your own are features.',
+  errorTitle: 'Something went wrong',
+  retry: 'Try again',
 });

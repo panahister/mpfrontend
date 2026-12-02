@@ -1,0 +1,6 @@
+import { defineConfig } from 'vitest/config';
+
+// Components are tested as people use them: a DOM, Testing Library queries and real events.
+export default defineConfig({
+  test: { environment: 'jsdom', include: ['src/**/*.test.{ts,tsx}'] },
+});

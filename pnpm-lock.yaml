@@ -105,14 +105,23 @@ importers:
         specifier: '>=4 <5'
         version: 4.3.3
 
+  packages/cli:
+    dependencies:
+      '@mpfrontend/ai-skills':
+        specifier: workspace:*
+        version: link:../ai-skills
+      '@mpfrontend/i18n':
+        specifier: workspace:*
+        version: link:../i18n
+      '@mpfrontend/nx-plugin':
+        specifier: workspace:*
+        version: link:../nx-plugin
+
   packages/data-react:
     dependencies:
       '@mpfrontend/access-react':
         specifier: workspace:*
         version: link:../access-react
-      '@mpfrontend/ftg-core':
-        specifier: workspace:*
-        version: link:../ftg-core
       react:
         specifier: ^19.3.0
         version: 19.3.0
@@ -129,38 +138,6 @@ importers:
       nuqs:
         specifier: 2.10.1
         version: 2.10.1(next@16.4.6(@babel/core@7.29.7(supports-color@7.2.0))(@types/node@24.10.1)(babel-plugin-macros@3.1.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(react@19.3.0)
-
-  packages/ftg-cli:
-    dependencies:
-      '@apidevtools/swagger-parser':
-        specifier: 13.1.0
-        version: 13.1.0(openapi-types@12.1.3)
-      '@mpfrontend/ai-skills':
-        specifier: workspace:*
-        version: link:../ai-skills
-      '@mpfrontend/ftg-core':
-        specifier: workspace:*
-        version: link:../ftg-core
-      '@mpfrontend/i18n':
-        specifier: workspace:*
-        version: link:../i18n
-      '@mpfrontend/nx-plugin':
-        specifier: workspace:*
-        version: link:../nx-plugin
-      ajv:
-        specifier: 8.20.0
-        version: 8.20.0
-      ajv-formats:
-        specifier: 3.0.1
-        version: 3.0.1(ajv@8.20.0)
-      openapi-types:
-        specifier: 12.1.3
-        version: 12.1.3
-      yaml:
-        specifier: 2.9.1
-        version: 2.9.1
-
-  packages/ftg-core: {}
 
   packages/i18n:
     dependencies:
@@ -1607,14 +1584,6 @@ packages:
     resolution: {integrity: sha512-mv00Te6nmYbRp5DCwclxtt7yV/joXJPGS7nM+97GdxvuttCOfgI3K4U25zboyeX0O+myI8ERluxQe5wljMmVIw==}
     peerDependencies:
       ajv: ^8.5.0
-    peerDependenciesMeta:
-      ajv:
-        optional: true
-
-  ajv-formats@3.0.1:
-    resolution: {integrity: sha512-8iUql50EUR+uUcdRQ3HDqa6EVyo3docL8g5WJ3FNcWmu62IbkGUue/pEyLBW8VGKKucTPgqeks4fIU1DA4yowQ==}
-    peerDependencies:
-      ajv: ^8.0.0
     peerDependenciesMeta:
       ajv:
         optional: true
@@ -4173,10 +4142,6 @@ snapshots:
       - supports-color
 
   ajv-draft-04@1.0.0(ajv@8.20.0):
-    optionalDependencies:
-      ajv: 8.20.0
-
-  ajv-formats@3.0.1(ajv@8.20.0):
     optionalDependencies:
       ajv: 8.20.0
 

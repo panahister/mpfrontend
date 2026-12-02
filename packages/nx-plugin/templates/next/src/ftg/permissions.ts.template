@@ -1,0 +1,28 @@
+'use client';
+import { useCallback } from 'react';
+import { useAccess, useAccessScope, useAccessStatus, type AccessStatus } from '@mpfrontend/access-react';
+import type { PermissionAdapter, PermissionStatus } from 'ftg';
+
+/** ftg's view of an access status: only a valid snapshot is ready; anything else is denied until it is. */
+export function permissionStatus(status: AccessStatus): PermissionStatus {
+  return status === 'granted' ? 'ready' : 'loading';
+}
+
+/** Who the answers are for: a new context or revision lets ftg drop what was loaded under the old one. */
+export function permissionScope(scope: Readonly<{ contextRef: string; revision: string }> | undefined): string {
+  return scope ? scope.contextRef + '@' + scope.revision : '';
+}
+
+/**
+ * The ftg permission adapter over the app's access snapshot: an `ftg access` rule names a capability, and the
+ * snapshot that the shell's providers hold says whether the person has it. Presentation only: the gateway and the
+ * services decide.
+ */
+export const accessPermissions: PermissionAdapter = {
+  useStatus: () => permissionStatus(useAccessStatus()),
+  useCheck: () => {
+    const reader = useAccess();
+    return useCallback((key: string) => reader.can(key), [reader]);
+  },
+  useScope: () => permissionScope(useAccessScope()),
+};

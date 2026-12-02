@@ -1,0 +1,36 @@
+'use client';
+import type { ReactNode } from 'react';
+import { useRouter } from 'next/navigation';
+import { FtgProvider } from 'ftg/form';
+import conventions from './apis/core/conventions';
+import { ui } from './ftg.ui';
+import en from './labels/en.json';
+import { accessPermissions } from './permissions';
+import { dataSources, widgets } from './registry';
+import { coreRequest } from './request';
+
+/** ftg's label catalogs by locale (`src/ftg/labels/<locale>.json`). Add a locale here when ftg.config.ts lists it. */
+const labels: Readonly<Record<string, Record<string, string>>> = { en };
+
+/**
+ * The ftg forms and tables of this app draw with the MP Frontend kit, call the `core` API through the app's relay
+ * route and ask the access snapshot for permissions. It sits inside the shell's providers (query client, URL
+ * state, access). Once `ftg generate` writes `options.gen.ts`, pass its `options` here too.
+ */
+export function FtgRoot({ locale, children }: { locale: string; children: ReactNode }) {
+  const router = useRouter();
+  return (
+    <FtgProvider
+      ui={ui}
+      locale={locale}
+      messages={labels[locale] ?? en}
+      apis={{ core: { request: coreRequest, conventions } }}
+      widgets={widgets}
+      dataSources={dataSources}
+      permissions={accessPermissions}
+      navigate={router.push}
+    >
+      {children}
+    </FtgProvider>
+  );
+}

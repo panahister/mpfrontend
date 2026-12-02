@@ -12,6 +12,36 @@ token-driven state and color rules. Product values, icons, typography and DLS co
 consumer adapter/theme. The application frame (skip link, header, navigation, page frame) is the separate
 package `@mpfrontend/app-layout`.
 
+## Base element rules
+
+`@mpfrontend/ui/styles.css` starts with an `@layer base` that holds the rules every app shares: `box-sizing:
+border-box` on every element, the `body` margin, background, colour and font family from tokens, links that
+inherit their colour, form controls that inherit the font, and the `:focus-visible` outline in the focus ring
+colour. Before 2.0.0 each app copied them into its own `globals.css`; an app's global entry now holds imports only.
+The rules sit in the base layer, so a component rule or a utility class always wins over them.
+
+## FTG kit: `@mpfrontend/ui/ftg`
+
+The entry `@mpfrontend/ui/ftg` holds every primitive of the UI contract of `ftg` ([FTG-CLI](https://github.com/sina-developer/FTG-CLI)),
+for forms and for tables: `Input`, `Textarea`, `Button`, `Label`, `Switch`, `Checkbox`, `Select` with
+`SelectTrigger`, `SelectValue`, `SelectContent` and `SelectItem`, `RadioGroup` and `RadioGroupItem`, `Tabs` with
+`TabsList`, `TabsTrigger` and `TabsContent`, `Table` with `TableHeader`, `TableBody`, `TableRow`, `TableHead` and
+`TableCell`, `DropdownMenu` with `DropdownMenuTrigger`, `DropdownMenuContent`, `DropdownMenuItem`,
+`DropdownMenuCheckboxItem`, `DropdownMenuLabel` and `DropdownMenuSeparator`, `Badge`, `Skeleton`, and `Dialog` with
+`DialogContent`, `DialogHeader`, `DialogTitle`, `DialogDescription` and `DialogFooter`.
+
+They are native elements styled with MP tokens (`.mp-ftg-*` rules of `styles.css`): `Select` is a native select,
+`DialogContent` a modal native dialog whose Escape asks the owner to close it, `Switch` a button with
+`role="switch"`. The keyboard works as the WAI-ARIA patterns describe: arrows move between tabs (the reading
+direction decides which arrow is next) and Home and End jump to the ends; in a menu, arrows move between items,
+and Escape or a click outside closes it and returns focus to the trigger. Every text comes from ftg or the app.
+
+The module does not import ftg. The contract is structural: the props are the props ftg's engines pass, and an
+app proves the fit in its `src/ftg/ftg.ui.ts`, which imports the primitives from `@mpfrontend/ui/ftg` and checks
+the object with `satisfies FtgUiContract`; a missing primitive or an incompatible prop fails type checking there.
+The app's `ftg.config.ts` names the kit (`ui: { kit: 'custom', importPath: '@mpfrontend/ui/ftg' }`), so ftg never
+runs the shadcn CLI. `mpfrontend create app` writes both files.
+
 ## Dialog and one-time code
 
 `Dialog` is a modal dialog on the native `dialog` element: `aria-modal`, labelled by its `title` and described

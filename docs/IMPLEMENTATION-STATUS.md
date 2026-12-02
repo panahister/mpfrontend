@@ -1,11 +1,31 @@
 # Implementation status
 
-Updated: 2026-11-22.
+Updated: 2026-12-01.
 
-MP Frontend 1.2.0 is the current version of the first stable major version, released to the public npm registry under `@mpfrontend`. This
-document separates what the current source proves from the work still required for production deployment.
+MP Frontend 2.0.0 is the second major version; 1.2.0 is the last published version. This document separates what the
+current source proves from the work still required for production deployment.
 
-## Verified source cohort
+## 2.0.0 in the source
+
+The source declares 2.0.0, a cohort of fifteen packages ([roadmap](ROADMAP-2.0.md), [release notes](releases/2.0.0.md)).
+Its evidence counts are recomputed from uncached runs and recorded here when it is published; until then the figures
+of the next section are those of the 1.2.0 cohort, and nothing below claims a 2.0.0 run.
+
+| Change | State in the source |
+|---|---|
+| `@mpfrontend/ftg-cli` renamed `@mpfrontend/cli`, binary `mpfrontend` only; `ftg generate` and `ftg check` removed | Implemented |
+| `@mpfrontend/ftg-core` removed; `ListProtocol`, `ListState`, `ListSort`, `checkListProtocol`, `listSearchParams` and `listPage` in `@mpfrontend/data-react/shared` | Implemented |
+| `@mpfrontend/ui/ftg`: every primitive of ftg's UI contract, native elements with MP tokens and keyboard support, typed structurally | Implemented |
+| Base element rules in an `@layer base` of `@mpfrontend/ui/styles.css` | Implemented |
+| `ftg` pinned as `github:sina-developer/FTG-CLI#v0.16.0`, `allowBuilds` `ftg: true`; app template ready for ftg (`ftg.config.ts`, `src/ftg/`, relay route `src/app/api/core/[...path]/route.ts`, target `ftg-validate`) | Implemented; ftg is a private git dependency |
+| Product shell `packages/shell` from `mpfrontend init` and `mpfrontend create shell`; app layout renders `<ProductDocument>` | Implemented |
+| `globals.css` and an app's theme files hold imports only (lint mode `imports-only`, blocks `mpfrontend/global-style-entry` and `mpfrontend/app-theme`) | Implemented |
+| Complexity 8 and 80 lines per function in `ui/` files (block `mpfrontend/views`) | Implemented |
+| `/components` demo route, its navigation item and message keys removed | Implemented |
+| Apps and the shell test with Vitest 5, Testing Library and jsdom; framework packages keep `node:test` | Implemented |
+| `create feature --resource`, list features and the catalog example removed | Implemented |
+
+## Verified source cohort (1.2.0)
 
 Every count in this section was recomputed from uncached runs with Node 24.19.0 and pnpm 11.25.0
 (`pnpm check --skip-nx-cache`, `pnpm pack:local`, `pnpm exec nx run distribution:consumer-check`,
@@ -77,11 +97,15 @@ own check, against a contract that declares the list's query parameters. Depende
 
 ## Capability status
 
+The capability table states the source of 2.0.0; where its evidence names a run, the run is that of 1.2.0 unless it
+says otherwise.
+
 | Capability | Current state | Evidence boundary |
 |---|---|---|
-| Deterministic workspace and feature scaffolding | Implemented | Workspace, app, feature (screen and list), route and shared-package generators, each a CLI command and an Nx generator with dry-run and refusal of an existing destination; source tests and the packed consumer, whose generated features, routes and package pass its own `pnpm check` |
-| Workspace quality profile | Implemented | Shared ESLint, Prettier and TypeScript configuration; the packed consumer's own `pnpm check` (format, lint, typecheck, test, build, generated-check, catalog-check) and its lint negative controls: a relative import across apps, the app-to-package tag constraint (refused when on, accepted when off), a raw colour, hand-written CSS, an import past a feature's public entry, literal text, a translation joined to other text and a physical left or right in a class name and in a stylesheet |
-| OpenAPI normalization and finite read/write generation | Implemented for selected profiles | Required/optional JSON, bodyless requests, typed responses, and explicit empty responses |
+| Deterministic workspace and feature scaffolding | Implemented | Workspace, shell, app, screen feature, route and shared-package generators, each a CLI command (and, except the shell, an Nx generator) with dry-run and refusal of an existing destination; source tests. The 1.2.0 packed consumer's generated features, routes and package passed its own `pnpm check`; the 2.0.0 consumer run is not yet recorded |
+| Product shell | Implemented in the source | `<ProductDocument>`, preferences, locale registry, brands and theme in `packages/shell`; the template's own Vitest tests; not yet run in a recorded packed consumer |
+| Workspace quality profile | Implemented | Shared ESLint, Prettier and TypeScript configuration; the 1.2.0 packed consumer's own `pnpm check` and its lint negative controls: a relative import across apps, the app-to-package tag constraint (refused when on, accepted when off), a raw colour, hand-written CSS, an import past a feature's public entry, literal text, a translation joined to other text and a physical left or right in a class name and in a stylesheet. 2.0.0 adds imports-only global entry and app theme files and the view limits, with source tests |
+| Forms and tables from OpenAPI | Delegated to `ftg` (FTG-CLI 0.16.0) | The app template wires ftg (`ftg.config.ts`, `src/ftg/`, the relay route, `ftg-validate`) over `@mpfrontend/ui/ftg`; what ftg generates and validates is proved in its own repository. MP Frontend's own finite read and write generator was retired in 2.0.0 ([R4-GENERATED-READS.md](R4-GENERATED-READS.md), [R4-GENERATED-REQUESTS.md](R4-GENERATED-REQUESTS.md)) |
 | Secure server-side OIDC session lifecycle | Implemented | Encrypted Redis records, refresh lease/CAS, revocation, restart, outage, and negative controls |
 | Confidential client authentication | Implemented | `private_key_jwt` (RFC 7523 assertion: token-endpoint audience, unique `jti`, 60-second lifetime, key id for rotation) and `client_secret_basic`, host-supplied credentials kept out of logs, errors, responses and `/context`; source tests and negative controls; no real identity provider was used |
 | Session cookie and lifetime hardening | Implemented | `__Host-` session cookie (production default), session SameSite apart from the Lax login cookie (Strict by default in production), bounded idle (default 30 minutes) and absolute lifetimes failing closed with 401, session id rotation after sign-in and on authorization-claim changes at refresh; source tests, the Redis integration gate and negative controls |
@@ -92,7 +116,7 @@ own check, against a contract that declares the list's query parameters. Depende
 | Production profiles of the Security BFF and the presentation server | Implemented | Typed profiles that refuse startup with named reasons (https origins, durable TLS-authenticated vault with a host key ring, client authentication, Secure cookies; shared tickets and connection budget), 503 readiness without memory fallback, and negative controls for each condition; no production deployment was run |
 | Streamed request and response bodies | Implemented | A route of the BFF allowlist may declare `stream` (request and response media types, a maximum request size, the response headers it passes from a closed set, idle and total timeouts and a session check interval; no defaults). Content-Length is required (411 without it, 413 above the maximum, 415 for another media type, each before any upstream call); bodies stream with backpressure in both directions, with a bounded window of at most about 256 KiB per transfer in the BFF (what the relay pulled from the client and the upstream has not taken is measured, at most 128 KiB); an answer of another media type is refused with 502; a route whose answer may be HTML, XHTML, SVG, XML or script is refused at startup unless it passes both Content-Disposition and Content-Security-Policy; the session is read again at the route's interval and when the body ends; idle and total timeouts and client cancellation abort the upstream call. `@mpfrontend/presentation-server/relay` and the template's transfer route relay it as streams. Source tests with several megabytes each way, a session read that fails in the middle of a transfer (503 at the interval and at the end of the body, a cut connection during a download), an upstream that answers before it reads the upload, an empty answer and a content-encoded answer, nineteen negative controls, a generated-app test (each streaming gate of the relay tests and of the generated-app test waits within a bound, so a relay that holds a whole body fails instead of hanging the run) and the packed consumer's `next start` transfer of 8 MiB each way; not run against a real gateway, backend or browser |
 | Access bindings for React | Implemented | Run-time snapshot validation (shape, context reference and revision, expiry, expected context, known keys), a provider read during server rendering (a new snapshot replaces the old one whole, expiry closes every entry on an idle screen, the loader is asked again on focus, stale work is fenced), hooks for a capability and a field, a guard, a link, a page manifest with navigation and a test check of duplicate ids, unregistered ids and unlisted routes, a server-only loader memoized per request, and field access in `ResourceTable` and `ResourceForm`; source tests with server rendering and happy-dom, negative controls, and the packed consumer's first paint and browser bundle; not run in a real browser or against a real access endpoint |
-| Server data, URL state and backend list paging | Implemented | Reads keyed by the access scope over TanStack Query (a change of scope aborts in-flight reads, removes the old scope's data and drops late answers), writes never retried automatically and invalidating the reads they change, typed URL state over nuqs read the same way on the server and in the browser (history entries, defaults for invalid values, hidden fields dropped from the URL), a list protocol checked against the captured contract that sends only declared parameters, and `ResourceTable` with a declared client or server mode; the app template's list route uses them. Source tests with happy-dom and the nuqs React adapter, negative controls, and the packed consumer's served list and contract test; not run in a real browser or against a real backend |
+| Server data, URL state and backend list paging | Implemented | Reads keyed by the access scope over TanStack Query (a change of scope aborts in-flight reads, removes the old scope's data and drops late answers), writes never retried automatically and invalidating the reads they change, typed URL state over nuqs read the same way on the server and in the browser (history entries, defaults for invalid values, hidden fields dropped from the URL), a list protocol checked against the captured contract that sends only declared parameters, and `ResourceTable` with a declared client or server mode; the 1.2.0 app template's list route used them, and 2.0.0 moved the list protocol into `@mpfrontend/data-react/shared` and removed that route. Source tests with happy-dom and the nuqs React adapter, negative controls, and the packed consumer's served list and contract test; not run in a real browser or against a real backend |
 | Realtime admission and recovery | Implemented | Bounded tickets, quotas, replay/snapshot, reconnect, and stale-authority controls |
 | English built in; LTR/RTL foundations | Implemented | English is the only built-in locale. A configurable registry where a product registers its own locales with direction and digits, next to English or as its default and only locale; an allowlisted upstream Accept-Language in the Security BFF (English by default); i18n, BFF and generator tests with a right-to-left private-use fixture locale; the packed consumer serves a product whose only locale is that fixture, right to left with logical CSS and without English fallback. Every other language belongs to the product |
 | Claim projection and preference cookie | Implemented | `contextClaims` from the ID token (refreshed ID token at refresh) or, by choice, the access token, bounded to 4 KiB and token-free; the preference-cookie contract for `ui_locales` and the first paint; BFF and i18n tests; the packed consumer's first paint follows the cookie and ignores an invalid value without echoing it |
@@ -124,7 +148,10 @@ the reference and backend repositories; it is not inferred from the reusable pac
 - Run dependency audit and remote GitHub CI for the published commit.
 - Complete production TLS, key custody, HA Redis, multi-region/failover, and load acceptance.
 - Complete formal accessibility testing across the supported component and screen matrix.
-- Prove broader OpenAPI dialect/profile coverage before describing the generator as general-purpose.
+- Decide whether `ftg` is published to the npm registry. Until then a 2.0.0 workspace depends on a private git
+  repository, and its machines and CI need read access to FTG-CLI.
+- Recompute and record the 2.0.0 evidence (the complete gate, fifteen archives, the packed consumer with the shell and
+  ftg, the negative controls).
 - Obtain independent security review for any production deployment.
 
 ## Claim policy

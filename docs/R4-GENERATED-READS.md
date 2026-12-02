@@ -1,5 +1,12 @@
 # Generated read contracts
 
+> [!NOTE]
+> **Retired in 2.0.0.** The generator described here (`ftg generate --config` and `ftg check` of
+> `@mpfrontend/ftg-cli`, with `@mpfrontend/ftg-core`) was removed in MP Frontend 2.0.0. Forms, tables and their
+> permissions now come from `ftg`, the CLI of [FTG-CLI](https://github.com/sina-developer/FTG-CLI): see
+> [Forms and tables from OpenAPI](../README.md#forms-and-tables-from-openapi) and the
+> [2.0.0 release notes](releases/2.0.0.md). This document is kept as the record of the 1.x behaviour.
+
 MP Frontend generates presentation-safe readers only for operations selected by a consumer-owned FTG
 configuration. It does not expose every OpenAPI operation automatically.
 

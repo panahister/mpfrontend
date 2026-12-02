@@ -1,0 +1,13 @@
+import { expect, test } from 'vitest';
+import { brands, localeRegistry, validBrand, visitorLocale } from './app';
+
+test('the brand registry accepts its own brands and falls back to its default', () => {
+  for (const brand of brands) expect(validBrand(brand)).toBe(brand);
+  expect(validBrand('unregistered')).toBe('neutral');
+  expect(validBrand(undefined)).toBe('neutral');
+});
+
+test('a missing or invalid language cookie is the registry default', () => {
+  expect(visitorLocale(undefined)).toBe(localeRegistry.defaultLocale);
+  expect(visitorLocale('lang=<script>')).toBe(localeRegistry.defaultLocale);
+});

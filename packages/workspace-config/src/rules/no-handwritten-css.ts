@@ -1,7 +1,7 @@
 import type {Rule} from 'eslint';
 
 type Node = {type: string; [key: string]: unknown};
-type Options = {css?: 'forbid' | 'global-entry'; inlineStyle?: 'custom-properties' | 'forbid'};
+type Options = {css?: 'forbid' | 'global-entry' | 'imports-only'; inlineStyle?: 'custom-properties' | 'forbid'};
 
 /**
  * At-rules a global entry may hold: imports, Tailwind source registration, layers and conditional base rules.
@@ -11,6 +11,12 @@ export const globalEntryAtRules: ReadonlySet<string> = new Set([
   'import', 'source', 'reference', 'plugin', 'config', 'layer', 'media', 'supports', 'container', 'charset',
   'namespace', 'custom-variant', 'variant',
 ]);
+
+/**
+ * At-rules a file of imports may hold (2.0.0): an app's global entry and an app's theme file import the framework
+ * styles and the product theme, and register Tailwind sources. Every rule lives in a package.
+ */
+export const importAtRules: ReadonlySet<string> = new Set(['import', 'source', 'reference', 'plugin', 'config', 'charset']);
 
 function selectorFindings(node: Node, found: Node[]) {
   if (node.type === 'ClassSelector' || node.type === 'IdSelector') found.push(node);
@@ -24,7 +30,7 @@ const rule: Rule.RuleModule = {
     schema: [{
       type: 'object',
       properties: {
-        css: {enum: ['forbid', 'global-entry']},
+        css: {enum: ['forbid', 'global-entry', 'imports-only']},
         inlineStyle: {enum: ['custom-properties', 'forbid']},
       },
       additionalProperties: false,
@@ -35,6 +41,8 @@ const rule: Rule.RuleModule = {
       globalSelector: "The global entry holds only imports and base element rules; '{{selector}}' is a component " +
         'or layout rule. Use framework components and utility classes instead.',
       globalAtRule: "The global entry holds only imports and base element rules; '@{{name}}' belongs in a theme file.",
+      importsOnly: 'This file only imports: the base element rules come from @mpfrontend/ui/styles.css and token values ' +
+        'from the product theme in the shell package. Move this rule there.',
       inlineStyle: 'Inline styles are hand-written CSS; use utility classes. Only CSS custom properties may be set inline.',
       styleElement: 'A <style> element is hand-written CSS; use utility classes or the theme file.',
     },
@@ -43,6 +51,16 @@ const rule: Rule.RuleModule = {
     const options = (context.options[0] ?? {}) as Options;
     if ((context.sourceCode.ast as unknown as Node).type === 'StyleSheet') {
       const mode = options.css ?? 'forbid';
+      if (mode === 'imports-only') {
+        return {
+          Rule(node: Node) {
+            context.report({node: node as never, messageId: 'importsOnly'});
+          },
+          Atrule(node: Node) {
+            if (!importAtRules.has(String(node.name).toLowerCase())) context.report({node: node as never, messageId: 'importsOnly'});
+          },
+        } as unknown as Rule.RuleListener;
+      }
       if (mode === 'forbid') {
         return {
           StyleSheet(node: Node) {

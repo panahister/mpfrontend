@@ -1,4 +1,0 @@
-/** The detail URL of the item at a list position. */
-export function detailHref(basePath: string, position: number): string {
-  return basePath + '/' + position;
-}

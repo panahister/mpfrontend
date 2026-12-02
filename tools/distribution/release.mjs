@@ -60,9 +60,12 @@ export async function cohortProblems(root,asked){
     if(manifest.publishConfig?.access!=='public'||manifest.publishConfig?.provenance!==true)problems.push('PACKAGE_PUBLISH_CONFIG:'+name);
     if(manifest.private)problems.push('PACKAGE_PRIVATE:'+name);
   }
-  const template=JSON.parse(await readFile(join(root,'packages/nx-plugin/templates/next/package.json.template'),'utf8'));
-  for(const [dependency,pin] of Object.entries(template.dependencies??{}))
-    if(dependency.startsWith('@mpfrontend/')&&pin!==declared)problems.push('TEMPLATE_PIN:'+dependency+'@'+pin);
+  // The app template and the shell template pin the framework packages a generated workspace installs.
+  for(const folder of ['next','shell']){
+    const template=JSON.parse(await readFile(join(root,'packages/nx-plugin/templates/'+folder+'/package.json.template'),'utf8'));
+    for(const [dependency,pin] of Object.entries(template.dependencies??{}))
+      if(dependency.startsWith('@mpfrontend/')&&pin!==declared)problems.push('TEMPLATE_PIN:'+dependency+'@'+pin);
+  }
   const workspace=await readFile(join(root,'packages/nx-plugin/src/workspace.ts'),'utf8');
   const cohort=/COHORT=\{cli:'([^']*)',nxPlugin:'([^']*)',workspaceConfig:'([^']*)'\}/.exec(workspace);
   if(!cohort||cohort.slice(1).some(pin=>pin!==declared))problems.push('WORKSPACE_PIN:'+(cohort?cohort.slice(1).join(','):'missing'));
@@ -126,7 +129,7 @@ export function releaseChanges(changelog,version){
 export const unreleasedChanges=changelog=>releaseChanges(changelog,'Unreleased');
 export function recordMarkdown(record,changes){
   return ['# Release '+record.version,'',
-    'Sixteen archives published to the public npm registry under `@mpfrontend`, built from commit `'+record.commit+'` on main by',
+    'Fifteen archives published to the public npm registry under `@mpfrontend`, built from commit `'+record.commit+'` on main by',
     'the release workflow. A published version is never rebuilt with different bytes. `integrity` is what the registry',
     'records for the archive; `npm audit signatures` checks its registry signature and provenance.','',
     '| Package | Version | Archive | SHA-256 | Integrity |','|---|---|---|---|---|',
@@ -217,7 +220,7 @@ export async function selfTest(root=defaultRoot){
   const {declared}=await readCohort(root);
   const copy=await mkdtemp(join(tmpdir(),'mpfrontend-release-self-test-'));
   try{
-    for(const path of ['package.json','packages/nx-plugin/templates/next/package.json.template','packages/nx-plugin/src/workspace.ts','packages/ai-skills/src/index.ts'])
+    for(const path of ['package.json','packages/nx-plugin/templates/next/package.json.template','packages/nx-plugin/templates/shell/package.json.template','packages/nx-plugin/src/workspace.ts','packages/ai-skills/src/index.ts'])
       await cp(join(root,path),join(copy,path),{recursive:true});
     await cp(join(root,'packages/ai-skills/skills'),join(copy,'packages/ai-skills/skills'),{recursive:true});
     for(const directory of await readdir(join(root,'packages'))){

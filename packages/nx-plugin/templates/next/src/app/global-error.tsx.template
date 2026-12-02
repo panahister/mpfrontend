@@ -1,0 +1,24 @@
+'use client';
+import { PageFrame } from '@mpfrontend/app-layout';
+import { Button } from '@mpfrontend/ui';
+import { ProductDocument, browserPreferences } from '__SHELL__';
+import { appId } from '../config/app';
+import { appNavigation } from '../config/navigation';
+import { appMessages } from '../i18n';
+import './globals.css';
+
+/**
+ * Replaces the root layout when it fails, so it renders the document itself: the same product document, with the
+ * language, direction and theme the visitor chose, and without the providers (nothing here reads server data).
+ */
+export default function GlobalError({ reset }: { error: Error & { digest?: string }; reset: () => void }) {
+  const preferences = browserPreferences();
+  const t = appMessages.translator(preferences.locale);
+  return (
+    <ProductDocument preferences={preferences} brand={<a href="/">{appId}</a>} navigation={appNavigation(preferences.locale)}>
+      <PageFrame title={t('errorTitle')}>
+        <Button onClick={reset}>{t('retry')}</Button>
+      </PageFrame>
+    </ProductDocument>
+  );
+}

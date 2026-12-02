@@ -1,12 +1,16 @@
 export {
   default,
   defaultDepConstraints,
+  defaultAppThemeFiles,
   defaultGlobalStyleEntries,
   defaultIgnores,
   defaultThemeFiles,
+  defaultViewFiles,
   type DepConstraint,
   type PhysicalAllowance,
   plugin,
+  productTheme,
+  VIEW_LIMITS,
   workspaceConfig,
   type WorkspaceConfigOptions,
 } from './eslint-core.js';

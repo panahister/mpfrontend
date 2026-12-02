@@ -1,0 +1,14 @@
+import type { NavigationItem } from '@mpfrontend/app-layout';
+import { appMessages } from '../i18n';
+
+/**
+ * The items this app may show in the product header, in the visitor's language. The app owns what its navigation
+ * lists; the shell owns how it looks. Add an item when you add a route.
+ */
+export function appNavigation(locale: string): readonly NavigationItem[] {
+  const t = appMessages.translator(locale);
+  return [
+    { href: '/', label: t('home') },
+    { href: '/api/docs', label: t('docs') },
+  ];
+}

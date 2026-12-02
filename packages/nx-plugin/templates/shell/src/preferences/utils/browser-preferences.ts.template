@@ -1,0 +1,39 @@
+import { readPreferences, type Preferences } from '../model/preferences';
+
+/** The value of one cookie in a `document.cookie` string, decoded, or undefined. */
+export function cookieValue(cookies: string, name: string): string | undefined {
+  const entry = cookies
+    .split(';')
+    .map((part) => part.trim())
+    .find((part) => part.startsWith(name + '='));
+  if (entry === undefined) return undefined;
+  try {
+    return decodeURIComponent(entry.slice(name.length + 1));
+  } catch {
+    return undefined;
+  }
+}
+
+/** The visitor's preferences in the browser, for a document drawn without a request (the global error page). */
+export function browserPreferences(
+  cookies: string = typeof document === 'undefined' ? '' : document.cookie,
+): Preferences {
+  return readPreferences((name) => cookieValue(cookies, name));
+}
+
+/** Writes the preferences onto the document element, so a change shows at once. */
+export function applyPreferences(
+  root: HTMLElement,
+  preferences: Preferences,
+  direction: 'ltr' | 'rtl',
+): void {
+  root.lang = preferences.locale;
+  root.dir = direction;
+  root.dataset.brand = preferences.brand;
+  root.dataset.mode = preferences.mode;
+}
+
+/** The name of a language in that language, for the language choice. */
+export function languageName(code: string): string {
+  return new Intl.DisplayNames([code], { type: 'language' }).of(code) ?? code;
+}

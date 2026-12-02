@@ -1,0 +1,43 @@
+import { renderToStaticMarkup } from 'react-dom/server';
+import { expect, test, vi } from 'vitest';
+import { ProductDocument } from './product-document';
+
+vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: () => undefined }) }));
+
+const preferences = { locale: 'en', brand: 'neutral', mode: 'dark' } as const;
+const draw = (access?: unknown) =>
+  renderToStaticMarkup(
+    <ProductDocument
+      preferences={preferences}
+      brand={<a href="/" data-testid="brand" />}
+      navigation={[{ href: '/orders', label: <span data-testid="orders" /> }]}
+      access={access}
+    >
+      <p data-testid="content" />
+    </ProductDocument>,
+  );
+
+test('the document carries language, direction, brand and mode from the preferences', () => {
+  const html = draw();
+  expect(html).toMatch(/^<html lang="en" dir="ltr" data-brand="neutral" data-mode="dark">/);
+  expect(html).toContain('<body>');
+  expect(html).toContain('<main');
+  expect(html).toContain('data-testid="content"');
+});
+
+test('the app decides the navigation items and the skip link reaches the content', () => {
+  const html = draw();
+  expect(html).toContain('href="/orders"');
+  expect(html).toContain('href="#mp-main"');
+});
+
+test('with an access snapshot the content is drawn inside the client providers', () => {
+  const html = draw({
+    contextRef: 'visitor',
+    revision: 'v1',
+    expiresAt: Date.now() + 60000,
+    capabilities: {},
+    fields: {},
+  });
+  expect(html).toContain('data-testid="content"');
+});

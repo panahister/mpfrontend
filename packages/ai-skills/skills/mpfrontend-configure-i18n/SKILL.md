@@ -16,9 +16,10 @@ derive it from a list of codes in feature code. `Locale` is a plain locale code 
 `formatNumber`, `negotiateLocale` and MessageKey remain the public helpers; the built-in registry behind
 `locale` and `direction` knows English only, so pass the app's registry.
 
-Keep the app's registry in `src/config/app.ts`, with the shared preference cookie
-(`createPreferenceCookie({name, locales, themes})`) that carries the language and theme for the first paint
-and for the identity provider's `ui_locales`. Validate a persisted or requested locale with the
+Keep the product's registry in the shell package, `packages/shell/src/config/app.ts`, with the shared preference
+cookie (`createPreferenceCookie({name, locales, themes})`) that carries the language and theme for the first paint
+and for the identity provider's `ui_locales`; every app re-exports both from `@<scope>/shell/config` in its
+`src/config/app.ts`, and the shell's `<ProductDocument>` sets `lang` and `dir`. Validate a persisted or requested locale with the
 registry's `locale`; an unknown value is the default. Set document `lang` and `dir` together from the
 registry, and use logical CSS start/end rather than left/right. Preserve the existing persistence and
 avoid SSR/hydration disagreement. Changing locale must not reset auth, cart or an editing draft.
@@ -38,7 +39,8 @@ and the base does not define, or differing parameters. The base catalog defines 
 the core messages are not a fallback for a key the base lacks.
 A key missing in a locale falls back, key by key, to the default locale at run time, but the check still
 fails on it. Translate the files that a generator reports as `untranslated`. To add a locale, register it
-and add `messages/<code>.ts` to every set, listed in the set's `translations`; to replace English, rename
+and add `messages/<code>.ts` to every set of every app and of the shell, listed in the set's `translations`, and an
+ftg label catalog `src/ftg/labels/<code>.json` listed in the app's `ftg.config.ts`; to replace English, rename
 every base catalog to the product's locale and set each set's `defaultLocale`. A product whose default is
 not English never sees the English core text, so its catalogs define every key they use. Numbers use the
 locale's digits through Intl (`formatNumber`, `formatValue`); a `numberingSystem` in the registry

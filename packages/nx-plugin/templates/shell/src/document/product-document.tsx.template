@@ -1,0 +1,61 @@
+import type { ReactNode } from 'react';
+import { AppFrame, AppHeader, Navigation, type NavigationItem } from '@mpfrontend/app-layout';
+import { localeRegistry } from '../config/app';
+import { PreferenceControls } from '../preferences/ui/preference-controls';
+import type { Preferences } from '../preferences/model/preferences';
+import { messages } from './model/messages';
+import { Providers } from './providers';
+
+export type ProductDocumentProps = Readonly<{
+  /** The visitor's validated preferences: language, direction, brand and mode of the first paint. */
+  preferences: Preferences;
+  /** What the app shows at the start of the header, usually a link to its home. */
+  brand: ReactNode;
+  /** The items the app may show. The document decides nothing about access. */
+  navigation: readonly NavigationItem[];
+  /**
+   * The access snapshot the client providers start from. Without it the document is drawn without providers, as
+   * the global error page needs: nothing there reads server data.
+   */
+  access?: unknown;
+  children: ReactNode;
+}>;
+
+/**
+ * The whole document of every app: `<html>` and `<body>`, the client providers, the frame and the header. Next.js
+ * requires the root layout to render `<html>` and `<body>`; an app's layout does it by rendering this component. It
+ * reads no request API, so it works in a server layout and in the client global error page alike.
+ */
+export function ProductDocument({
+  preferences,
+  brand,
+  navigation,
+  access,
+  children,
+}: ProductDocumentProps) {
+  const t = messages.translator(preferences.locale);
+  const frame = (
+    <AppFrame
+      skipLinkLabel={t('skipToContent')}
+      header={
+        <AppHeader
+          brand={brand}
+          navigation={<Navigation label={t('navigation')} items={navigation} />}
+          actions={<PreferenceControls initial={preferences} />}
+        />
+      }
+    >
+      {children}
+    </AppFrame>
+  );
+  return (
+    <html
+      lang={preferences.locale}
+      dir={localeRegistry.direction(preferences.locale)}
+      data-brand={preferences.brand}
+      data-mode={preferences.mode}
+    >
+      <body>{access === undefined ? frame : <Providers snapshot={access}>{frame}</Providers>}</body>
+    </html>
+  );
+}

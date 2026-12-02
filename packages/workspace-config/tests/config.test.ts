@@ -1,11 +1,11 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {mkdtemp, mkdir, rm, writeFile, readFile} from 'node:fs/promises';
-import {join, dirname} from 'node:path';
+import {join, dirname, relative, sep} from 'node:path';
 import {tmpdir} from 'node:os';
 import {ESLint, type Linter} from 'eslint';
 import * as prettier from 'prettier';
-import {workspaceConfig, defaultDepConstraints, defaultThemeFiles, defaultGlobalStyleEntries} from '../src/eslint.js';
+import {workspaceConfig, defaultDepConstraints, defaultThemeFiles, defaultGlobalStyleEntries, productTheme} from '../src/eslint.js';
 import formatter from '../src/prettier.js';
 
 /** Module boundaries need an Nx project graph; the consumer check proves them in a real workspace. */
@@ -19,9 +19,11 @@ async function lint(files: Record<string, string>, config: Linter.Config[]) {
       await writeFile(join(directory, path), content);
     }
     const eslint = new ESLint({cwd: directory, overrideConfigFile: true, overrideConfig: [...config, withoutGraph]});
-    const results = await eslint.lintFiles(['apps']);
+    // Apps and the workspace's own packages (the shell holds the product theme); keys are POSIX paths on every OS.
+    const roots = [...new Set(Object.keys(files).map(path => path.split('/')[0]!))];
+    const results = await eslint.lintFiles(roots);
     return Object.fromEntries(results.map(result => [
-      result.filePath.slice(directory.length + 1),
+      relative(directory, result.filePath).split(sep).join('/'),
       result.messages.map(message => message.ruleId ?? 'fatal:' + message.message),
     ]));
   } finally {
@@ -60,19 +62,56 @@ test('allowed paths are configuration and a consumer extends the constraints ins
 
 test('real ESLint applies the theme layer, the global entry and the code rules by path', async () => {
   const results = await lint({
-    'apps/web/src/theme/theme.css': ':root { --mp-surface-panel: #ffffff; }\n',
-    'apps/web/src/theme/config.ts': "export const accent = '#123456';\n",
-    'apps/web/src/app/globals.css': '@import "tailwindcss";\nbody { margin: 0; }\n',
+    'packages/shell/src/theme/theme.css': ':root { --mp-surface-panel: #ffffff; }\n',
+    'packages/shell/src/theme/brands.ts': "export const accent = '#123456';\n",
+    'apps/web/src/theme/theme.css': "@import '@acme/shell/theme.css';\n",
+    'apps/web/src/theme/config.ts': "export { brands, validBrand, type Brand } from '@acme/shell';\n",
+    'apps/web/src/app/globals.css': '@import "tailwindcss";\n@import "@mpfrontend/ui/styles.css";\n',
     'apps/web/src/app/layout-classes.css': '.shell { max-width: 75rem; }\n',
     'apps/web/src/features/list/ui/list.tsx': 'export const List = () => <ul className="bg-[#123456] p-6" />;\n',
     'apps/web/src/features/list/ui/clean.tsx': 'export const Clean = () => <ul className="bg-[var(--mp-surface-panel)] p-6" />;\n',
   }, workspaceConfig());
+  assert.deepEqual(results['packages/shell/src/theme/theme.css'], []);
+  assert.deepEqual(results['packages/shell/src/theme/brands.ts'], []);
   assert.deepEqual(results['apps/web/src/theme/theme.css'], []);
   assert.deepEqual(results['apps/web/src/theme/config.ts'], []);
   assert.deepEqual(results['apps/web/src/app/globals.css'], []);
   assert.deepEqual(results['apps/web/src/app/layout-classes.css'], ['mpfrontend/no-handwritten-css']);
   assert.deepEqual(results['apps/web/src/features/list/ui/list.tsx'], ['mpfrontend/no-raw-color']);
   assert.deepEqual(results['apps/web/src/features/list/ui/clean.tsx'], []);
+});
+
+test('an app may only import: a base rule in its global entry and a token value in its theme are refused (2.0.0)', async () => {
+  const results = await lint({
+    'apps/web/src/app/globals.css': '@import "tailwindcss";\nbody { margin: 0; }\n',
+    'apps/web/src/theme/theme.css': "@import '@acme/shell/theme.css';\n:root[data-brand='neutral'] { --mp-shell-gutter: 1rem; }\n",
+    'apps/web/src/theme/fonts.css': '@font-face { font-family: Brand; src: url(brand.woff2); }\n',
+    'apps/web/src/theme/config.ts': "export const accent = '#123456';\n",
+  }, workspaceConfig());
+  assert.deepEqual(results['apps/web/src/app/globals.css'], ['mpfrontend/no-handwritten-css']);
+  assert.deepEqual(results['apps/web/src/theme/theme.css'], ['mpfrontend/no-handwritten-css']);
+  assert.deepEqual(results['apps/web/src/theme/fonts.css'], ['mpfrontend/no-handwritten-css']);
+  assert.deepEqual(results['apps/web/src/theme/config.ts'], ['mpfrontend/no-raw-color']);
+});
+
+test('seen from a package configuration, src/theme only imports unless the package adds the product theme', async () => {
+  // ESLint reads globs from the configuration file of the linted package: paths start at the package.
+  const files = {'src/theme/theme.css': ":root[data-brand='neutral'] { --mp-shell-gutter: 2rem; }\n"};
+  assert.deepEqual((await lint(files, workspaceConfig()))['src/theme/theme.css'], ['mpfrontend/no-handwritten-css']);
+  assert.deepEqual((await lint(files, [...workspaceConfig(), productTheme()]))['src/theme/theme.css'], []);
+});
+
+test('a view that decides too much fails the view limits; the same code in a util or a test passes', async () => {
+  const branches = Array.from({length: 9}, (_, index) => '  if (value === ' + index + ') return ' + index + ';').join('\n');
+  const body = 'export function pick(value: number) {\n' + branches + '\n  return -1;\n}\n';
+  const results = await lint({
+    'apps/web/src/features/list/ui/pick.tsx': body,
+    'apps/web/src/features/list/utils/pick.ts': body,
+    'apps/web/src/features/list/ui/pick.test.tsx': body,
+  }, workspaceConfig());
+  assert.deepEqual(results['apps/web/src/features/list/ui/pick.tsx'], ['complexity']);
+  assert.deepEqual(results['apps/web/src/features/list/utils/pick.ts'], []);
+  assert.deepEqual(results['apps/web/src/features/list/ui/pick.test.tsx'], []);
 });
 
 test('generated contract output and build output are not linted as hand-written code', async () => {
@@ -112,30 +151,30 @@ test('an allowed physical value needs its reason, and the profile passes the all
 });
 
 test('a physical side planted in a stylesheet fails the lint as one planted in a class name does, and the allowances reach both', async () => {
-  // Every stylesheet kind a generated app has: the theme layer (no other rule applies there), the one global
-  // entry (base element rules are allowed there) and a plain stylesheet, next to a class name in a component.
+  // Every stylesheet kind a generated workspace has: the product theme in the shell package (no other rule applies
+  // there) and a plain stylesheet, next to a class name in a component. An app's own stylesheets only import.
   const files = {
-    'apps/web/src/theme/side.css': ':root { margin-left: 1rem; }\n',
-    'apps/web/src/app/globals.css': '@import "tailwindcss";\nbody { text-align: left; }\n',
+    'packages/shell/src/theme/side.css': ':root { margin-left: 1rem; }\n',
+    'packages/shell/src/theme/base.css': 'body { text-align: left; }\n',
     'apps/web/src/features/list/ui/side.css': '.row { float: right; }\n',
     'apps/web/src/features/list/ui/side.tsx': 'export const Side = () => <ul className="ml-2" />;\n',
-    'apps/web/src/theme/logical.css': ':root { margin-inline-start: 1rem; text-align: start; }\n',
+    'packages/shell/src/theme/logical.css': ':root { margin-inline-start: 1rem; text-align: start; }\n',
     'apps/web/src/features/list/ui/logical.tsx': 'export const Logical = () => <ul className="ms-2" />;\n',
   };
   const results = await lint(files, workspaceConfig());
   const rule = ['mpfrontend/logical-properties'];
-  assert.deepEqual(results['apps/web/src/theme/side.css'], rule, 'margin-left in a theme stylesheet');
-  assert.deepEqual(results['apps/web/src/app/globals.css'], rule, 'text-align: left in the global entry');
+  assert.deepEqual(results['packages/shell/src/theme/side.css'], rule, 'margin-left in a theme stylesheet');
+  assert.deepEqual(results['packages/shell/src/theme/base.css'], rule, 'text-align: left in a theme stylesheet');
   assert.ok(results['apps/web/src/features/list/ui/side.css']!.includes(rule[0]!), 'float: right in a plain stylesheet');
   assert.deepEqual(results['apps/web/src/features/list/ui/side.tsx'], rule, 'ml-2 in a class name');
-  assert.deepEqual(results['apps/web/src/theme/logical.css'], [], 'logical properties in a stylesheet');
+  assert.deepEqual(results['packages/shell/src/theme/logical.css'], [], 'logical properties in a stylesheet');
   assert.deepEqual(results['apps/web/src/features/list/ui/logical.tsx'], [], 'ms-2 in a class name');
   // The same allowance, with its reason, reaches the stylesheet rule and the class-name rule.
   const allowed = await lint(files, workspaceConfig({allowedPhysical: [
     {value: 'margin-left', reason: 'Pinned to the physical edge of a print layout'}, {value: 'ml-2', reason: 'Pinned to the physical edge of a print layout'}]}));
-  assert.deepEqual(allowed['apps/web/src/theme/side.css'], [], 'an allowed margin-left in a stylesheet');
+  assert.deepEqual(allowed['packages/shell/src/theme/side.css'], [], 'an allowed margin-left in a stylesheet');
   assert.deepEqual(allowed['apps/web/src/features/list/ui/side.tsx'], [], 'an allowed ml-2 in a class name');
-  assert.deepEqual(allowed['apps/web/src/app/globals.css'], rule, 'an allowance covers only its own value');
+  assert.deepEqual(allowed['packages/shell/src/theme/base.css'], rule, 'an allowance covers only its own value');
 });
 
 test('the sources and templates of MP Frontend use logical properties only', async () => {

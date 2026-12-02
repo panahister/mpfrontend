@@ -21,14 +21,14 @@ outside the compatibility guarantee: never import one in a product. Offline, ins
 the release's archives through pnpm overrides and lock the SHA-256 of the release record.
 
 Before mutation, record the current working-tree diff and runnable gates. Use `mpfrontend skills update
---dry-run --json`, FTG/design dry-runs and package-manager resolution output to expose planned changes.
+--dry-run --json`, generator and design dry-runs and package-manager resolution output to expose planned changes.
 An authored skill, generated-output or design collision is a stop condition; never force it away. Git
 history is useful rollback evidence but this skill does not authorize commits, resets or checkout.
 
 Update manifests and lockfile together. Regenerate only outputs whose approved source/configuration or
 generator version requires it, then prove authored overrides remain intact. Run offline/frozen install
-when the distribution supports it, affected Nx `lint`, `typecheck`, `test`, `build`,
-`generated-check`/`design-verify`, skills check and a clean packed-consumer check appropriate to the
+when the distribution supports it, the affected Nx `lint`, `typecheck`, `test`, `build`, `ftg-validate`,
+`catalog-check` and `design-verify` targets, skills check and a clean packed-consumer check appropriate to the
 change. Compare artifact identities and browser-critical behavior before and after.
 
 The quality profile is part of the cohort: `@mpfrontend/workspace-config` moves with the other
@@ -48,6 +48,36 @@ the Security BFF set `apiLocales: { supported: ['en', 'ar'], defaultLocale: 'en'
 `supportedUiLocales` and `preferenceCookie.locales`. A BFF without `apiLocales` now sends the default
 locale upstream. Pass the app's registry to `formatNumber` and `formatValue`. Follow the upgrade note of
 the nx-plugin README; never put the product's text into MP Frontend.
+
+## From 1.x to 2.0.0
+
+2.0.0 is a major version; move to it only on an explicit decision, with the steps of its release notes
+(`docs/releases/2.0.0.md` of MP Frontend) in order, and `pnpm check` at the end.
+
+1. Pin every `@mpfrontend/*` package at `2.0.0`; replace `@mpfrontend/ftg-cli` with `@mpfrontend/cli` in the root
+   manifest; remove `@mpfrontend/ftg-core` and import `ListProtocol`, `ListState`, `ListSort`, `checkListProtocol`,
+   `listSearchParams` and `listPage` from `@mpfrontend/data-react/shared`.
+2. Run `pnpm exec mpfrontend create shell --dry-run --json`, then without `--dry-run`. Move each app's locale
+   registry, preference cookie and brand list into `packages/shell/src/config/app.ts` and its token values into
+   `packages/shell/src/theme/theme.css`; a brand that only one app used becomes a named brand there. Two apps that
+   disagree on a locale, a brand or a token value are a product decision to ask about, never one to pick.
+3. Replace each app's `src/app/layout.tsx` and `src/app/global-error.tsx` with the template's, which render
+   `<ProductDocument>`; move the navigation items into `src/config/navigation.ts`; remove the app's own providers,
+   preference controls and `preferences` feature, and `src/app/components/` with its navigation item and message
+   keys.
+4. Reduce `src/app/globals.css` to imports and the app's `src/theme/theme.css` to an import of the shell's theme;
+   reduce `src/theme/config.ts` and `src/config/app.ts` to re-exports of the shell's configuration.
+5. Switch app tests to Vitest, Testing Library and jsdom as the template does; the app's test command becomes
+   `pnpm exec vitest run`. Framework packages keep `node:test`.
+6. Add `ftg: true` under `allowBuilds` and the `ftg` dependency (`github:sina-developer/FTG-CLI#v0.16.0`) and its
+   peers to each app, copy the template's `ftg.config.ts`, `src/ftg/` and relay route, and mount `FtgRoot`. FTG-CLI
+   is a private repository: ask the user to grant read access to every machine and CI runner; never embed a token.
+7. Delete `ftg.config.json`, the generated read models and validators, their manifest and `.ftg-write.lock`, and
+   replace the old generation and drift targets with `ftg-validate`. Rebuild each list feature with
+   `ftg generate table` and each request form with `ftg generate form`, then limit them with `ftg access`.
+8. Set the root `check` script to run lint, typecheck, test, build, ftg-validate and catalog-check, run
+   `pnpm exec mpfrontend skills update`, a frozen install and `pnpm check`. Move logic that the view limits name
+   out of `ui/` components into utils and hooks; never raise the limits.
 
 If a gate fails, preserve diagnostics and restore only files owned by this upgrade when the user's
 authorized rollback is unambiguous; never overwrite unrelated local work. Report old/new cohort,

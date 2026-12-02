@@ -1,7 +1,8 @@
 # Getting started
 
-MP Frontend 1.2.0 is on the public npm registry under `@mpfrontend`, one version for all its packages. To start a
-product, follow the [Quick start](../README.md#quick-start-a-new-product-workspace) of the README. Use the reference
+MP Frontend 2.0.0 is released to the public npm registry under `@mpfrontend`, one version for all fifteen packages. To
+start a product, follow the [Quick start](../README.md#quick-start-a-new-product-workspace) of the README; to move a
+1.x workspace, follow the [2.0.0 release notes](releases/2.0.0.md). Use the reference
 product when you want a complete product example; use this guide when you want to evaluate or contribute to the
 foundation itself.
 
@@ -11,6 +12,9 @@ foundation itself.
 - Node.js `24.19.0`
 - pnpm `11.25.0`
 - Docker for the Redis-backed session integration gate
+- For a generated workspace: read access to the private repository
+  [sina-developer/FTG-CLI](https://github.com/sina-developer/FTG-CLI), from which `pnpm install` takes the `ftg`
+  dependency
 
 The pinned versions are part of the reproducibility contract. Do not silently substitute floating major
 versions when investigating a failure.
@@ -35,10 +39,10 @@ pnpm pack:local
 pnpm exec nx run distribution:consumer-check
 ```
 
-The first command produces and verifies the sixteen package archives. The second creates an independent
+The first command produces and verifies the fifteen package archives. The second creates an independent
 consumer, installs the packed cohort, exercises both supported design-source modes, installs all eighteen
-AI procedures, runs the consumer-level security, realtime, generation, drift, and preservation checks, and
-then runs the generated workspace's own `pnpm check` and its lint negative controls.
+AI procedures, runs the consumer-level security, realtime, drift, and preservation checks, and then runs the
+generated workspace's own `pnpm check` and its lint negative controls.
 
 The consumer check runs with the Node that starts it and the first `pnpm` on the PATH, wherever they live,
 including a project-local `node_modules/.bin`; nested commands get those two by their explicit paths and
@@ -81,14 +85,17 @@ mpfrontend design status --directory ./acme-portal --json
 Use `existing` when the product already owns an approved design system. The binding and normalized export
 remain local to that consumer. MP Frontend does not fetch or publish the design source.
 
-Both modes write the same quality profile. The workspace pins `@mpfrontend/workspace-config`, ESLint,
-Prettier and tsx, and its root `eslint.config.mjs` and `prettier.config.mjs` re-export the shared profile.
-`pnpm check` runs the format check, then lint, typecheck, test, build, generated-check and catalog-check of every
+Both modes write the same quality profile and the same product shell, `packages/shell`, which owns the document,
+providers, preference controls, locales, brands and theme of every app. The workspace pins
+`@mpfrontend/workspace-config`, ESLint and Prettier, and every app pins the `ftg` package
+(`github:sina-developer/FTG-CLI#v0.16.0`); its root `eslint.config.mjs` and `prettier.config.mjs` re-export the shared profile.
+`pnpm check` runs the format check, then lint, typecheck, test, build, ftg-validate and catalog-check of every
 project; `tools/ci/check.sh` runs a frozen install and the uncached check in any CI, and
 `.github/workflows/check.yml` runs that script on GitHub Actions. Every app that `mpfrontend create app`
-writes has `format`, `format:check`, `lint` and `test` targets. Lint enforces module boundaries, refuses
-raw colours outside the theme files, hand-written CSS outside the theme layer and physical left and right
-where a logical start or end belongs; see
+writes has `format`, `format:check`, `lint` and `test` targets; apps and the shell test with Vitest and Testing
+Library. Lint enforces module boundaries, refuses raw colours outside the product theme, hand-written CSS outside
+it, any rule in an app's `globals.css` or theme file, a function in a `ui/` folder above complexity 8 or 80 lines,
+and physical left and right where a logical start or end belongs; see
 [Frontend engineering conventions](FRONTEND-CONVENTIONS.md#quality-profile).
 
 Then create the app and its structure with the generators:
@@ -98,10 +105,15 @@ pnpm exec mpfrontend create app --name customer --directory apps/customer
 pnpm exec mpfrontend create feature --app apps/customer --name order-review --dry-run --json
 pnpm exec mpfrontend create route --app apps/customer --path order-review --feature order-review
 pnpm exec mpfrontend create package --name formatting
+cd apps/customer
+pnpm exec ftg generate table --from <captured-contract> --operation <operationId>
+pnpm exec ftg validate
 ```
 
-A feature has `ui/`, `model/`, `hooks/`, `api/`, `utils/` and an `index.ts` public entry; every screen is
-its own route; code that two apps need is a shared package. Each command is also an Nx generator of
+A feature has `ui/`, `model/`, `hooks/`, `api/`, `utils/` and an `index.ts` public entry; its components only
+render and emit events, while plain logic goes to `utils/` and React logic to `hooks/`. Every screen is its own
+route; forms and tables come from `ftg generate form|table`; code that two apps need is a shared package. A
+workspace created before 2.0.0 gets its shell with `pnpm exec mpfrontend create shell`. Each command is also an Nx generator of
 `@mpfrontend/nx-plugin`. The [CLI guide](CLI-GUIDE.md) describes every command: what it does, when to run
 it, what it writes and what it refuses.
 
@@ -119,7 +131,7 @@ both.
 ## Repository-scoped AI procedures
 
 `@mpfrontend/ai-skills` contains fourteen Base procedures and four optional Design procedures. They cover
-architecture inspection, feature implementation, auth/access integration, contract generation, realtime,
+architecture inspection, feature implementation, auth/access integration, forms and tables with ftg, realtime,
 testing, upgrades, and release preparation. Installation is repository-scoped and refuses conflicting or
 partially owned targets. Procedures preserve the same CLI contracts and approval gates as manual work.
 
@@ -131,9 +143,8 @@ make identical product decisions; human review remains required.
 - [Frontend engineering conventions](FRONTEND-CONVENTIONS.md)
 - [CLI guide](CLI-GUIDE.md)
 - [Architecture](ARCHITECTURE.md)
-- [Design synchronization](../packages/ftg-cli/DESIGN-SYNC.md)
+- [Design synchronization](../packages/cli/DESIGN-SYNC.md)
 - [Shared runtime contract](R2-SHARED-RUNTIME.md)
 - [Reference CI contract](R3-REFERENCE-CI.md)
-- [Generated reads](R4-GENERATED-READS.md)
-- [Generated requests](R4-GENERATED-REQUESTS.md)
+- [Generated reads](R4-GENERATED-READS.md) and [Generated requests](R4-GENERATED-REQUESTS.md) (retired in 2.0.0)
 - [Implementation status](IMPLEMENTATION-STATUS.md)

@@ -2,6 +2,7 @@ import { PageFrame } from '@mpfrontend/app-layout';
 import { Button, Card } from '@mpfrontend/ui';
 import type { __Feature__Status } from '../model/__feature__';
 import { messages } from '../model/messages';
+import { status__Feature__Message } from '../utils/__feature__';
 
 type Props = Readonly<{
   status: __Feature__Status;
@@ -10,16 +11,10 @@ type Props = Readonly<{
   onStart: () => void;
 }>;
 
-/** The view renders the state it is given and emits the start intent; it holds no workflow state. */
+/** The view renders the state it is given and emits the start intent; it holds no workflow state or logic. */
 export function __Feature__View({ status, available, language, onStart }: Props) {
   const t = messages.translator(language);
-  const message = !available
-    ? t('unbound')
-    : status === 'done'
-      ? t('done')
-      : status === 'failed'
-        ? t('failed')
-        : '';
+  const message = status__Feature__Message(status, available);
   return (
     <PageFrame title={t('title')}>
       <Card>
@@ -31,7 +26,7 @@ export function __Feature__View({ status, available, language, onStart }: Props)
         >
           {t('run')}
         </Button>
-        <p role={status === 'failed' ? 'alert' : 'status'}>{message}</p>
+        <p role={status === 'failed' ? 'alert' : 'status'}>{message ? t(message) : ''}</p>
       </Card>
     </PageFrame>
   );

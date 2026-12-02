@@ -1,14 +1,14 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {mkdtemp, mkdir, readdir, readFile, rm, writeFile} from 'node:fs/promises';
-import {join, dirname, relative} from 'node:path';
+import {join, dirname, relative, sep} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {tmpdir} from 'node:os';
 import {ESLint} from 'eslint';
 import * as prettier from 'prettier';
 import {workspaceConfig} from '@mpfrontend/workspace-config/eslint';
 import formatter from '@mpfrontend/workspace-config/prettier';
-import {applicationFiles, createApplication, workspaceFiles} from '../src/index.js';
+import {applicationFiles, createApplication, createShell, shellFiles, workspaceFiles} from '../src/index.js';
 
 // The cohort version is the one the root declares, so that moving the cohort moves no test.
 const declared=(JSON.parse(await readFile(new URL('../../../package.json',import.meta.url),'utf8')) as {version:string}).version;
@@ -31,7 +31,7 @@ async function unformatted(files: Record<string, string>): Promise<string[]> {
 test('init writes the quality profile, the check and a CI-neutral gate', () => {
   const files = workspaceFiles('consumer');
   const manifest = JSON.parse(files['package.json']!);
-  assert.equal(manifest.scripts.check, 'prettier --check . && nx run-many -t lint typecheck test build generated-check catalog-check');
+  assert.equal(manifest.scripts.check, 'prettier --check . && nx run-many -t lint typecheck test build ftg-validate catalog-check');
   assert.equal(manifest.scripts['format:check'], 'prettier --check .');
   // The module boundary rule reads the root tsconfig.base.json; without it, it prints a read error when it fires.
   assert.equal(JSON.parse(files['tsconfig.base.json']!).extends, '@mpfrontend/workspace-config/tsconfig/base.json');
@@ -59,12 +59,16 @@ test('init writes the quality profile, the check and a CI-neutral gate', () => {
 });
 
 test('create app writes format, format:check, lint and test targets and extends the shared configuration', async () => {
-  const files = await applicationFiles('sample');
+  const files = await applicationFiles('sample', '@consumer/shell');
   const project = JSON.parse(files['project.json']!);
   assert.equal(project.targets.format.options.command, 'pnpm exec prettier --write apps/sample');
   assert.equal(project.targets['format:check'].options.command, 'pnpm exec prettier --check apps/sample');
   assert.equal(project.targets.lint.options.command, 'pnpm exec eslint apps/sample');
-  assert.match(project.targets.test.options.command, /^node --import tsx --test "apps\/sample\/src\/\*\*\/\*\.test\.ts"/);
+  // Apps test with Vitest and Testing Library in a DOM, as ftg's generated tests do.
+  assert.equal(project.targets.test.options.command, 'pnpm exec vitest run');
+  assert.equal(project.targets.test.options.cwd, 'apps/sample');
+  assert.match(files['vitest.config.ts']!, /environment: 'jsdom'/);
+  assert.equal(JSON.parse(files['package.json']!).devDependencies.vitest, '5.1.2');
   assert.deepEqual(project.tags, ['scope:sample', 'runtime:mixed', 'type:app']);
   assert.equal(JSON.parse(files['tsconfig.json']!).extends, '@mpfrontend/workspace-config/tsconfig/next.json');
   assert.match(files['eslint.config.mjs']!, /from '\.\.\/\.\.\/eslint\.config\.mjs'/);
@@ -74,6 +78,8 @@ test('create app writes format, format:check, lint and test targets and extends 
 test('every file that init writes passes the shared formatter for the shortest and the longest names', async () => {
   for (const name of [shortName, longName]) {
     assert.deepEqual(await unformatted(workspaceFiles(name)), [], 'workspace ' + name);
+    // init writes the shell too, before the workspace has its formatter installed.
+    assert.deepEqual(await unformatted(await shellFiles(name, name)), [], 'shell ' + name);
   }
 });
 
@@ -86,6 +92,15 @@ test('every file that create app writes through the workspace formatter is forma
     await writeFile(join(root, 'package.json'), JSON.stringify({name: 'acme', private: true}) + '\n');
     await writeFile(join(root, 'prettier.config.mjs'), 'export default ' + JSON.stringify(formatter) + ';\n');
     await mkdir(join(root, 'apps'));
+    // Apps need the product shell; it is formatted by the same profile.
+    await createShell({root});
+    const shell: Record<string, string> = {};
+    for (const entry of await readdir(join(root, 'packages/shell'), {recursive: true, withFileTypes: true})) {
+      if (!entry.isFile()) continue;
+      const path = join(entry.parentPath, entry.name);
+      shell[relative(root, path).split(sep).join('/')] = await readFile(path, 'utf8');
+    }
+    assert.deepEqual(await unformatted(shell), [], 'shell');
     for (const name of [shortName, longName]) {
       const directory = join(root, 'apps', name);
       const created = await createApplication({name, directory});
@@ -103,8 +118,8 @@ test('every file that create app writes through the workspace formatter is forma
   }
 });
 
-test('the global style entry holds only imports and base element rules', async () => {
-  const css = (await applicationFiles('sample'))['src/app/globals.css']!;
+test('the global style entry holds only imports', async () => {
+  const css = (await applicationFiles('sample', '@consumer/shell'))['src/app/globals.css']!;
   assert.doesNotMatch(css, /\.mp-(shell|controls|status|alert)/);
   assert.match(css, /@import 'tailwindcss';/);
   assert.match(css, /@import '@mpfrontend\/ui\/tailwind\.css';/);
@@ -113,20 +128,23 @@ test('the global style entry holds only imports and base element rules', async (
 test('the generated application passes the shared lint rules', async () => {
   const directory = await mkdtemp(join(tmpdir(), 'mpfrontend-quality-'));
   try {
-    for (const [path, content] of Object.entries(await applicationFiles('sample'))) {
-      const target = join(directory, 'apps/sample', path);
+    const files = {...Object.fromEntries(Object.entries(await applicationFiles('sample', '@consumer/shell')).map(([path, content]) => ['apps/sample/' + path, content])),
+      ...await shellFiles('consumer', 'consumer')};
+    for (const [path, content] of Object.entries(files)) {
+      const target = join(directory, path);
       await mkdir(dirname(target), {recursive: true});
       await writeFile(target, content);
     }
     // Module boundaries need the Nx project graph; the packed consumer check runs them in a real workspace.
     const eslint = new ESLint({cwd: directory, overrideConfigFile: true,
       overrideConfig: [...workspaceConfig(), {rules: {'@nx/enforce-module-boundaries': 'off'}}]});
-    const results = await eslint.lintFiles(['apps']);
+    const results = await eslint.lintFiles(['apps', 'packages']);
     const problems = results.flatMap(result => result.messages.map(message =>
       result.filePath.slice(directory.length + 1) + ':' + message.line + ' ' + (message.ruleId ?? 'fatal') + ' ' + message.message));
     assert.deepEqual(problems, []);
     assert.ok(results.some(result => result.filePath.endsWith('globals.css')), 'CSS is linted');
-    assert.ok(results.some(result => result.filePath.endsWith('catalog-list.tsx')), 'TSX is linted');
+    assert.ok(results.some(result => result.filePath.endsWith('layout.tsx')), 'TSX is linted');
+    assert.ok(results.some(result => result.filePath.endsWith('product-document.tsx')), 'the shell is linted');
   } finally {
     await rm(directory, {recursive: true, force: true});
   }

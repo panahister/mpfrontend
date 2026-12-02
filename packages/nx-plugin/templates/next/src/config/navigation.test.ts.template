@@ -1,0 +1,14 @@
+import { expect, test } from 'vitest';
+import { localeRegistry } from './app';
+import { appNavigation } from './navigation';
+
+test('every navigation item has a route and a label in every locale of the product', () => {
+  for (const locale of localeRegistry.locales) {
+    const items = appNavigation(locale);
+    expect(items.length).toBeGreaterThan(0);
+    for (const item of items) {
+      expect(item.href.startsWith('/')).toBe(true);
+      expect(item.label).not.toBe('');
+    }
+  }
+});

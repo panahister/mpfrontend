@@ -1,0 +1,28 @@
+import { expect, test } from 'vitest';
+import { brandCookie, localeRegistry } from '../../config/app';
+import { applyPreferences, browserPreferences, cookieValue } from './browser-preferences';
+
+test('a cookie value is found by its exact name and decoded', () => {
+  expect(cookieValue('a=1; mp_preferences=lang%3Den; b=2', 'mp_preferences')).toBe('lang=en');
+  expect(cookieValue('xmp_preferences=1', 'mp_preferences')).toBeUndefined();
+  expect(cookieValue('mp_preferences=%E0%A4%A', 'mp_preferences')).toBeUndefined();
+});
+
+test('browser preferences are validated like server ones', () => {
+  expect(browserPreferences(brandCookie + '=other')).toEqual({
+    locale: localeRegistry.defaultLocale,
+    brand: 'neutral',
+    mode: 'system',
+  });
+});
+
+test('applied preferences reach the document element', () => {
+  const root = document.createElement('html');
+  applyPreferences(root, { locale: 'en', brand: 'neutral', mode: 'dark' }, 'ltr');
+  expect([root.lang, root.dir, root.dataset.brand, root.dataset.mode]).toEqual([
+    'en',
+    'ltr',
+    'neutral',
+    'dark',
+  ]);
+});

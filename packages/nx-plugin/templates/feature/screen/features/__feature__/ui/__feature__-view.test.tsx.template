@@ -1,25 +1,27 @@
-import { test } from 'node:test';
-import assert from 'node:assert/strict';
-import { createElement } from 'react';
-import { renderToStaticMarkup } from 'react-dom/server';
+import { cleanup, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, expect, test, vi } from 'vitest';
 import { __Feature__View } from './__feature__-view';
 
-const render = (props: Parameters<typeof __Feature__View>[0]) =>
-  renderToStaticMarkup(createElement(__Feature__View, props));
+afterEach(cleanup);
 
-test('an unbound feature is announced and cannot start', () => {
-  const html = render({ status: 'idle', available: false, language: 'en', onStart: () => {} });
-  assert.match(html, /aria-disabled="true"/);
-  assert.match(html, /role="status"/);
+test('an unbound feature is announced and cannot start', async () => {
+  const onStart = vi.fn();
+  render(<__Feature__View status="idle" available={false} language="en" onStart={onStart} />);
+  const button = screen.getByRole('button');
+  expect(button.getAttribute('aria-disabled')).toBe('true');
+  expect(screen.getByRole('status').textContent).not.toBe('');
+  await userEvent.click(button);
+  expect(onStart).not.toHaveBeenCalled();
 });
 
-test('a running feature shows its busy state and a failure is an alert', () => {
-  assert.match(
-    render({ status: 'running', available: true, language: 'en', onStart: () => {} }),
-    /aria-busy="true"/,
-  );
-  assert.match(
-    render({ status: 'failed', available: true, language: 'en', onStart: () => {} }),
-    /role="alert"/,
-  );
+test('a bound feature starts on a click, shows its busy state, and a failure is an alert', async () => {
+  const onStart = vi.fn();
+  const { rerender } = render(<__Feature__View status="idle" available language="en" onStart={onStart} />);
+  await userEvent.click(screen.getByRole('button'));
+  expect(onStart).toHaveBeenCalledOnce();
+  rerender(<__Feature__View status="running" available language="en" onStart={onStart} />);
+  expect(screen.getByRole('button').getAttribute('aria-busy')).toBe('true');
+  rerender(<__Feature__View status="failed" available language="en" onStart={onStart} />);
+  expect(screen.getByRole('alert')).toBeTruthy();
 });

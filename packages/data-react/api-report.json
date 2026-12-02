@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "package": "@mpfrontend/data-react",
-  "version": "1.2.0",
+  "version": "2.0.0",
   "entries": {
     ".": {
       "FieldView": "export type FieldView = Readonly<{ field: (key: string) => Readonly<{ view: boolean; }>; }>;",
@@ -18,10 +18,18 @@
       "ViewCheck": "export type ViewCheck = (field: string) => boolean;"
     },
     "./shared": {
+      "checkListProtocol": "export declare function checkListProtocol(document: OpenApiDocument, protocol: ListProtocol): string[];",
       "inScope": "export declare function inScope(key: readonly unknown[], scope: QueryScope | undefined): boolean;",
+      "JsonSchema": "export type JsonSchema = { type?: string | readonly string[]; $ref?: string; properties?: Record<string, JsonSchema>; items?: JsonSchema; required?: readonly string[]; enum?: readonly unknown[]; format?: string; readOnly?: boolean; writeOnly?: boolean; additionalProperties?: boolean | JsonSchema; nullable?: boolean; allOf?: readonly JsonSchema[]; oneOf?: readonly JsonSchema[]; anyOf?: readonly JsonSchema[]; title?: string; description?: string; default?: unknown; examples?: readonly unknown[]; minLength?: number; maxLength?: number; pattern?: string; minimum?: number; maximum?: number; exclusiveMinimum?: number; exclusiveMaximum?: number; multipleOf?: number; minItems?: number; maxItems?: number; uniqueItems?: boolean; minProperties?: number; maxProperties?: number; };",
+      "listPage": "export declare function listPage(protocol: ListProtocol, body: unknown): Readonly<{ rows: readonly unknown[]; total: number | undefined; }>;",
+      "ListProtocol": "export type ListProtocol = Readonly<{ operationId: string; page: Readonly<{ param: string; encoding: 'number'; first: 0 | 1; }> | Readonly<{ param: string; encoding: 'offset'; }>; size: Readonly<{ param: string; max: number; }>; sort?: Readonly<{ param: string; fields: readonly string[]; encoding: 'field,direction' | 'signed'; }> | Readonly<{ param: string; fields: readonly string[]; encoding: 'separate'; directionParam: string; }>; filters?: Readonly<Record<string, Readonly<{ param: string; maxLength: number; field?: string; }>>>; rows: readonly string[]; total?: readonly string[]; }>;",
+      "listSearchParams": "export declare function listSearchParams(protocol: ListProtocol, state: ListState): URLSearchParams;",
+      "ListSort": "export type ListSort = Readonly<{ field: string; direction: 'asc' | 'desc'; }>;",
+      "ListState": "export type ListState = Readonly<{ page: number; size: number; sort?: ListSort | undefined; filters?: Readonly<Record<string, string>>; }>;",
       "ListUrlOptions": "export type ListUrlOptions = Readonly<{ size: number; sizes?: readonly number[]; sort?: ListSort; maxPage?: number; }>;",
       "listUrlState": "export declare function listUrlState(protocol: ListProtocol, options: ListUrlOptions): ListUrlState;",
       "ListUrlState": "export type ListUrlState = Readonly<{ protocol: ListProtocol; parsers: ParserMap; defaults: ListState; read: (search: LoaderInput, options?: Readonly<{ canView?: ViewCheck; }>) => ListState; fromValues: (values: Readonly<Record<string, unknown>>, options?: Readonly<{ canView?: ViewCheck; }>) => ListState; hidden: (values: Readonly<Record<string, unknown>>, canView: ViewCheck | undefined) => string[]; serialize: (state: ListState) => string; }>;",
+      "OpenApiDocument": "export type OpenApiDocument = { openapi: string; paths: Record<string, Record<string, unknown>>; components?: { schemas?: Record<string, JsonSchema>; }; };",
       "QueryScope": "export type QueryScope = Readonly<{ contextRef: string; revision: string; }>;",
       "scopedQueryKey": "export declare function scopedQueryKey(scope: QueryScope, operation: string, params?: Json): readonly unknown[];",
       "ViewCheck": "export type ViewCheck = (field: string) => boolean;"

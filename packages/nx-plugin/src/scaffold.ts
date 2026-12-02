@@ -1,6 +1,7 @@
 import {readFile} from 'node:fs/promises';
-import {posix,resolve} from 'node:path';
-import {NAME_PATTERN,constant,exists,importPath,pascal,safeRelative,templateFiles,workspaceFormatter,writeNew,type Formatter} from './templates.js';
+import {resolve} from 'node:path';
+import {NAME_PATTERN,exists,pascal,safeRelative,templateFiles,workspaceFormatter,writeNew,type Formatter} from './templates.js';
+import {SHELL_DIRECTORY} from './shell.js';
 
 /** Read access to a workspace: the disk for the CLI, the Nx tree for Nx generators. Paths are workspace-relative. */
 export type WorkspaceReader=Readonly<{exists:(path:string)=>Promise<boolean>;read:(path:string)=>Promise<string|undefined>}>;
@@ -59,70 +60,42 @@ export const messages = createMessages({
 `;
   return files;
 }
-const listMessages=(name:string)=>({
-  title:humanize(name),search:'Search',apply:'Apply',unavailable:'The data is not available. Try again.',empty:'No records found.',loading:'Loading.',
-  detail:'Details',back:'Back',pagination:'Pages',pageOf:'Page {page, number} of {count, number}',previous:'Previous',next:'Next',
-  yes:'Yes',no:'No',
-});
 const screenMessages=(name:string)=>({
   title:humanize(name),run:'Run',running:'Running',done:'Done',failed:'Not completed. Try again.',unbound:'Not available yet.',
 });
 
 // ---------------------------------------------------------------------------------------------------- features
-export type FeatureKind='screen'|'list';
-/**
- * Files of a feature, relative to the app directory. Without a resource it is a `screen` feature: a view, a
- * hook, a model, a request boundary and a helper. With a resource of the app's `ftg.config.json` it is a
- * `list` feature: a URL-driven list and detail over that generated read, its entity and its server boundary.
- */
-export async function featureFiles(name:string,options:{resource?:string;operationId?:string;generatedOutput?:string;locales?:AppLocales}={}):Promise<Record<string,string>>{
+/** Since 2.0.0 every generated feature is a screen; forms and tables are features that `ftg generate` writes. */
+export type FeatureKind='screen';
+/** Files of a feature, relative to the app directory: a view, a hook, a model, a request boundary and a helper. */
+export async function featureFiles(name:string,options:{locales?:AppLocales}={}):Promise<Record<string,string>>{
   if(!NAME_PATTERN.test(name))throw new Error('INVALID_FEATURE_NAME');
   const locales=options.locales??TEMPLATE_LOCALES;
   const model='features/'+name+'/model';
-  if(options.resource===undefined)return prefix('src',{...await templateFiles('feature/screen',{__feature__:name,__Feature__:pascal(name)}),...messageFiles(model,screenMessages(name),locales,3)});
-  if(!NAME_PATTERN.test(options.resource))throw new Error('INVALID_RESOURCE_NAME');
-  const output=safeRelative(options.generatedOutput??'','INVALID_GENERATED_OUTPUT');
-  // The list protocol names the operation of the resource; it is checked against the captured contract.
-  if(!options.operationId||!/^[A-Za-z_][A-Za-z0-9_.-]{0,99}$/.test(options.operationId))throw new Error('INVALID_OPERATION_ID');
-  return prefix('src',{...await templateFiles('feature/list',{
-    __FEATURE_TO_OUTPUT__:importPath('src/features/'+name+'/model',output),
-    __ENTITY_TO_OUTPUT__:importPath('src/entities/'+options.resource+'/model',output),
-    __SERVER_TO_OUTPUT__:importPath('src/api/server',output),
-    __RESOURCE_CONSTANT__:constant(options.resource),__OPERATION_ID__:options.operationId,
-    __feature__:name,__Feature__:pascal(name),__resource__:options.resource,__Resource__:pascal(options.resource),
-  }),...messageFiles(model,listMessages(name),locales,3)});
+  return prefix('src',{...await templateFiles('feature/screen',{__feature__:name,__Feature__:pascal(name)}),...messageFiles(model,screenMessages(name),locales,3)});
 }
-export type FeatureRequest=Readonly<{app:string;name:string;resource?:string}>;
+export type FeatureRequest=Readonly<{app:string;name:string}>;
+/**
+ * The locales of an app: its own registry in `src/config/app.ts` (an app from before 2.0.0), or the product registry
+ * of the shell that the app's `src/config/app.ts` re-exports.
+ */
+async function appLocales(reader:WorkspaceReader,app:string):Promise<AppLocales|undefined>{
+  const own=await reader.read(app+'/src/config/app.ts')??'';
+  return readAppLocales(own)??(/from\s+'[^']+\/config'/.test(own)?readAppLocales(await reader.read(SHELL_DIRECTORY+'/src/config/app.ts')??''):undefined);
+}
 export async function planFeature(reader:WorkspaceReader,request:FeatureRequest):Promise<Plan>{
   const app=safeRelative(request.app,'INVALID_APP_DIRECTORY');
   if(!NAME_PATTERN.test(request.name))throw new Error('INVALID_FEATURE_NAME');
   if(!await reader.exists(app+'/project.json'))throw new Error('APP_NOT_FOUND');
   if(await reader.exists(app+'/src/features/'+request.name))throw new Error('DESTINATION_EXISTS');
-  const locales=readAppLocales(await reader.read(app+'/src/config/app.ts')??'');
+  const locales=await appLocales(reader,app);
   if(!locales)throw new Error('APP_PREREQUISITE_MISSING:src/config/app.ts locale registry');
   // Feature screens render inside the shared page frame.
   const manifest=JSON.parse(await reader.read(app+'/package.json')??'{}') as {dependencies?:Record<string,string>};
   if(!manifest.dependencies?.['@mpfrontend/app-layout'])throw new Error('APP_PREREQUISITE_MISSING:@mpfrontend/app-layout');
-  let generatedOutput:string|undefined,operationId:string|undefined;
-  if(request.resource!==undefined){
-    for(const required of ['src/config/app.ts','src/config/server.ts'])if(!await reader.exists(app+'/'+required))throw new Error('APP_PREREQUISITE_MISSING:'+required);
-    const config=JSON.parse(await reader.read(app+'/ftg.config.json')??'null') as {output?:unknown;resources?:Array<{name?:unknown;operationId?:unknown}>}|null;
-    if(!config||typeof config.output!=='string'||!Array.isArray(config.resources))throw new Error('APP_PREREQUISITE_MISSING:ftg.config.json');
-    const selected=config.resources.find(resource=>resource.name===request.resource);
-    if(!selected)throw new Error('UNKNOWN_RESOURCE');
-    if(typeof selected.operationId!=='string')throw new Error('APP_PREREQUISITE_MISSING:ftg.config.json operationId');
-    operationId=selected.operationId;
-    generatedOutput=posix.normalize(config.output);
-  }
-  const all=prefix(app,await featureFiles(request.name,{locales,...(request.resource!==undefined?{resource:request.resource}:{}),...(operationId?{operationId}:{}),...(generatedOutput?{generatedOutput}:{})}));
-  const files:Record<string,string>={},kept:string[]=[];
-  for(const [path,content] of Object.entries(all)){
-    // The entity and the server boundary of a resource are shared; an existing one is authored and kept.
-    if(!path.startsWith(app+'/src/features/')&&await reader.exists(path)){kept.push(path);continue;}
-    files[path]=content;
-  }
+  const files=prefix(app,await featureFiles(request.name,{locales}));
   const untranslated=Object.keys(files).filter(path=>/\/model\/messages\/[^/]+\.ts$/.test(path)&&!path.endsWith('/'+locales.defaultLocale+'.ts')).sort();
-  return {files,kept,untranslated};
+  return {files,kept:[],untranslated};
 }
 
 // ------------------------------------------------------------------------------------------------------ routes
@@ -194,7 +167,7 @@ async function apply(plan:Plan,options:CreateOptions){
 }
 export async function createFeature(request:FeatureRequest&CreateOptions){
   const plan=await planFeature(diskReader(resolve(request.root??process.cwd())),request);
-  return {ok:true,kind:(request.resource===undefined?'screen':'list') as FeatureKind,name:request.name,...await apply(plan,request)};
+  return {ok:true,kind:'screen' as FeatureKind,name:request.name,...await apply(plan,request)};
 }
 export async function createRoute(request:RouteRequest&CreateOptions){
   const plan=await planRoute(diskReader(resolve(request.root??process.cwd())),request);

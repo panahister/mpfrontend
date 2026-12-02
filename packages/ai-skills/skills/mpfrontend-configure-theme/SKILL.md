@@ -27,11 +27,13 @@ provider's pages may read on a common parent domain. The app's server reads it f
 `data-mode`, `lang` and `dir` before any script runs, so the page does not flash; an invalid value is
 ignored. The brand stays an app cookie. Never put an identity claim in that cookie.
 
-Each app has one theme file, `src/theme/theme.css`, that the global stylesheet imports after the neutral
-fallback of `@mpfrontend/tokens` and the component styles. Set token values there, scoped to a brand of
-`src/theme/config.ts` (for example `:root[data-brand='product'] { --mp-surface-canvas: ... }`), or import
-the generated `tokens.gen.css` of an attached design source from it. Raw colours are allowed only in the
-theme layer; lint refuses them elsewhere. `config.ts` keeps the brand registry.
+A product has one theme, owned by its shell package. Set token values in `packages/shell/src/theme/theme.css`,
+scoped to a brand of the shell's brand list in `packages/shell/src/config/app.ts` (for example
+`:root[data-brand='product'] { --mp-surface-canvas: ... }`), or import the generated `tokens.gen.css` of an
+attached design source from it. Each app's `src/theme/theme.css` only imports `@<scope>/shell/theme.css`, after the
+neutral fallback of `@mpfrontend/tokens` and the component styles, and its `src/theme/config.ts` re-exports the
+shell's brands. Lint refuses a token value or any other rule in an app's theme file, and raw colours outside the
+product theme. An app that must look different is a named brand of the shell, never values in the app.
 
 Map surface, text, border, focus, disabled and feedback colors from reviewed consumer tokens;
 include the mp-* CSS-variable interface used by the actual UI exports. Do not substitute a product

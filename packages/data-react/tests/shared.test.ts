@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import type {ListProtocol} from '@mpfrontend/ftg-core';
+import type {ListProtocol} from '../src/list-protocol.js';
 import {inScope,listUrlState,scopedQueryKey} from '../src/shared.js';
 
 const protocol:ListProtocol={operationId:'listOrders',page:{param:'p',encoding:'number',first:0},size:{param:'limit',max:50},

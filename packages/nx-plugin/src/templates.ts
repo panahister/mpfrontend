@@ -1,7 +1,7 @@
 import {readFile,readdir,lstat,mkdir,writeFile} from 'node:fs/promises';
 import {createRequire} from 'node:module';
 import {dirname,join,resolve,relative,isAbsolute,sep} from 'node:path';
-import {fileURLToPath} from 'node:url';
+import {fileURLToPath,pathToFileURL} from 'node:url';
 
 /** Lower-case kebab names: apps, features, resources and packages. */
 export const NAME_PATTERN=/^[a-z][a-z0-9-]{1,48}$/;
@@ -18,7 +18,8 @@ export async function templateFiles(folder:string,replacements:Replacements):Pro
     for(const entry of await readdir(dir,{withFileTypes:true})){
       const path=join(dir,entry.name),key=prefix+entry.name;
       if(entry.isDirectory())await visit(path,key+'/');
-      else result[apply(key.replace(/\.template$/,''))]=apply(await readFile(path,'utf8'));
+      // LF whatever the checkout (Git on Windows may write CRLF): generated files are the same on every machine.
+      else result[apply(key.replace(/\.template$/,''))]=apply((await readFile(path,'utf8')).replace(/\r\n/g,'\n'));
     }
   }
   await visit(root,'');
@@ -52,7 +53,8 @@ export type Formatter=(path:string,content:string)=>Promise<string>;
 export async function workspaceFormatter(root:string):Promise<Formatter|undefined>{
   let entry:string;
   try{entry=createRequire(join(root,'package.json')).resolve('prettier');}catch{return undefined;}
-  const loaded=await import(entry) as {default?:unknown};
+  // A file URL: on Windows an absolute path is not an import specifier.
+  const loaded=await import(pathToFileURL(entry).href) as {default?:unknown};
   const prettier=(loaded.default??loaded) as {resolveConfig:(path:string)=>Promise<object|null>;getFileInfo:(path:string,options:object)=>Promise<{inferredParser:string|null}>;format:(text:string,options:object)=>Promise<string>};
   return async (path,content)=>{
     // The parser comes from the file name; ignore files do not apply to output the generator is writing.

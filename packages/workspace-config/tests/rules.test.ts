@@ -87,8 +87,12 @@ styles.run('no-handwritten-css in CSS', noHandwrittenCss, {
         '@media (prefers-reduced-motion: reduce) { * { animation-duration: 0s; } }',
       options: [{css: 'global-entry'}],
     },
+    {name: 'imports only: imports and sources', code: '@import "tailwindcss";\n@import "@mpfrontend/ui/styles.css";\n@source "../../packages/shell/dist";', options: [{css: 'imports-only'}]},
   ],
   invalid: [
+    {name: 'imports only: a base element rule', code: '@import "tailwindcss";\nbody { margin: 0; }', options: [{css: 'imports-only'}], errors: [{messageId: 'importsOnly'}]},
+    {name: 'imports only: a token value', code: ':root { --mp-shell-gutter: 1rem; }', options: [{css: 'imports-only'}], errors: [{messageId: 'importsOnly'}]},
+    {name: 'imports only: a layer', code: '@layer base { a { color: inherit; } }', options: [{css: 'imports-only'}], errors: [{messageId: 'importsOnly'}, {messageId: 'importsOnly'}]},
     {name: 'forbid: a feature stylesheet', code: '.toolbar { display: flex; }', options: [{css: 'forbid'}], errors: [{messageId: 'cssFile'}]},
     {name: 'forbid: imports outside the layer', code: '@import "./other.css";', options: [{css: 'forbid'}], errors: [{messageId: 'cssFile'}]},
     {name: 'global entry: a layout class', code: '.mp-shell { max-width: 1200px; }', options: [{css: 'global-entry'}], errors: [{messageId: 'globalSelector'}]},

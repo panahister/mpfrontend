@@ -6,7 +6,7 @@ import {tmpdir} from 'node:os';
 import {execFile} from 'node:child_process';
 import {promisify} from 'node:util';
 import {fileURLToPath} from 'node:url';
-import {baselineReport,baselineProblems,apiReport} from './api-report.mjs';
+import {baselineReport,baselineProblems,cohortChangeProblems,apiReport} from './api-report.mjs';
 import {integrityOf} from './release.mjs';
 
 const exec=promisify(execFile),root=fileURLToPath(new URL('../../',import.meta.url));
@@ -67,8 +67,14 @@ test('a baseline that cannot be had is a failure, never a skip: other bytes, no 
 test('the baseline file names every package of the cohort at one published version, and the check runs in every build',async()=>{
   const baseline=JSON.parse(await readFile(join(root,'tools/distribution/api-baseline.json'),'utf8'));
   assert.match(baseline.version,/^\d+\.\d+\.\d+$/);assert.match(baseline.commit,/^[0-9a-f]{40}$/);
-  const names=(await Promise.all((await readdir(join(root,'packages'))).map(async directory=>JSON.parse(await readFile(join(root,'packages',directory,'package.json'),'utf8')).name))).sort();
-  assert.deepEqual(Object.keys(baseline.packages).sort(),names);
+  const cohort=await Promise.all((await readdir(join(root,'packages'))).map(async directory=>{
+    const manifest=JSON.parse(await readFile(join(root,'packages',directory,'package.json'),'utf8'));
+    return {package:manifest.name,version:manifest.version};
+  }));
+  // Only a new major adds or removes a package; within a major the baseline names exactly the cohort.
+  assert.deepEqual(cohortChangeProblems(baseline,cohort),[]);
+  assert.deepEqual(cohortChangeProblems(baseline,cohort.map(entry=>({...entry,version:baseline.version.replace(/\d+$/,'99')}))).length>0,
+    cohort.some(entry=>!baseline.packages[entry.package])||Object.keys(baseline.packages).some(name=>!cohort.some(entry=>entry.package===name)));
   for(const entry of Object.values(baseline.packages))assert.match(entry.integrity,/^sha512-[A-Za-z0-9+/]+=*$/);
   const project=JSON.parse(await readFile(join(root,'tools/distribution/project.json'),'utf8'));
   assert.equal(project.targets['api-check'].cache,false,'a cached pass would be a build that did not compare');
@@ -110,12 +116,12 @@ test('no template and no generator writes an import of an internal entry, which 
   // The control: what the scan must find.
   assert.deepEqual(internalImports("import {x} from '@mpfrontend/ui/internal';\nimport {y} from '@mpfrontend/ui';"),['@mpfrontend/ui/internal']);
   assert.deepEqual(internalImports('import {y} from "@mpfrontend/internals-are-not-a-package";'),[]);
-  // The templates and the code that writes code: nx-plugin, and ftg-core's generator, name no internal entry at all.
-  for(const directory of ['packages/nx-plugin/templates','packages/nx-plugin/src','packages/ftg-core/src'])
+  // The templates and the code that writes code (nx-plugin) name no internal entry at all.
+  for(const directory of ['packages/nx-plugin/templates','packages/nx-plugin/src'])
     for(const path of await sourceFiles(join(root,directory)))
       assert.deepEqual(internalImports(await readFile(path,'utf8')),[],path.slice(root.length));
   // The CLI imports internal entries in its own code, as real import statements, and writes none into what it generates.
-  for(const path of (await sourceFiles(join(root,'packages/ftg-cli/src'))).filter(file=>/\.tsx?$/.test(file))){
+  for(const path of (await sourceFiles(join(root,'packages/cli/src'))).filter(file=>/\.tsx?$/.test(file))){
     const text=await readFile(path,'utf8'),imports=text.split('\n').filter(line=>/^import .* from '@mpfrontend\/[a-z0-9-]+\/internal';?$/.test(line));
     assert.equal(internalImports(text).length,imports.length,'only import statements of the CLI itself name an internal entry: '+path.slice(root.length));
   }

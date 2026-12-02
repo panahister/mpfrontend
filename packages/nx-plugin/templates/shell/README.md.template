@@ -1,0 +1,20 @@
+# @__SCOPE__/shell
+
+The product shell: everything every app of this workspace shares about the document, so two apps cannot drift.
+
+- `ProductDocument`: the whole document. `<html>` with language, direction, brand and mode, `<body>`, the client
+  providers, the frame and the header with navigation and preference controls. An app's `layout.tsx` and
+  `global-error.tsx` render it.
+- `readPreferences` and `browserPreferences`: the visitor's language, brand and mode, from a cookie reader (server)
+  or `document.cookie` (browser).
+- `@__SCOPE__/shell/config`: the product locale registry, the preference cookie and the brand list. An app's
+  `src/config/app.ts` and `src/theme/config.ts` re-export them.
+- `@__SCOPE__/shell/theme.css`: the product theme, the one place token values are set. An app's
+  `src/theme/theme.css` imports it.
+
+Apps own **what** they show (their navigation items, their screens); this package owns **how** the document looks and
+behaves. A white-label app is a named brand in `src/config/app.ts` with its values in `src/theme/theme.css`, never
+values in the app.
+
+The package is built with `tsc` to `dist/` (`nx run shell:build`); apps build after it. Tests run with Vitest and
+Testing Library (`nx run shell:test`); its message catalogs are checked with `nx run shell:catalog-check`.

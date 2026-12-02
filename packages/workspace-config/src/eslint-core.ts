@@ -8,7 +8,7 @@ import publicEntry from './rules/public-entry.js';
 import noLiteralText from './rules/no-literal-text.js';
 import logicalProperties,{type PhysicalAllowance} from './rules/logical-properties.js';
 
-export {globalEntryAtRules} from './rules/no-handwritten-css.js';
+export {globalEntryAtRules,importAtRules} from './rules/no-handwritten-css.js';
 export {visibleTextAttributes} from './rules/no-literal-text.js';
 export type {PhysicalAllowance} from './rules/logical-properties.js';
 
@@ -33,10 +33,28 @@ export const defaultDepConstraints: readonly DepConstraint[] = [
   {sourceTag: 'runtime:server', notDependOnLibsWithTags: ['runtime:client']},
 ];
 
-/** Token and theme files: the only files that may hold raw colour values and token CSS. */
-export const defaultThemeFiles: readonly string[] = ['**/src/theme/**', '**/themes/**'];
-/** The one global style entry of an app: imports and base element rules only. */
+/**
+ * Token and theme files: the only files that may hold raw colour values and token CSS. Since 2.0.0 the product theme
+ * lives once, in the shell package; every other `src/theme/` only imports it (`defaultAppThemeFiles`). ESLint reads
+ * globs from the configuration file that applies, so the shell's own `eslint.config.mjs` adds `productTheme()` for
+ * the lint of the package itself; the shell path here covers a lint from the workspace root.
+ */
+export const defaultThemeFiles: readonly string[] = ['**/packages/shell/src/theme/**', '**/themes/**'];
+/** An app's theme files: an import of the product theme and a re-export of its brands, never a token value. */
+export const defaultAppThemeFiles: readonly string[] = ['**/src/theme/**'];
+/** The product theme of the shell package, seen from its own configuration file: token values and CSS are allowed. */
+export function productTheme(files: readonly string[] = ['src/theme/**']): Linter.Config {
+  return {name: 'mpfrontend/product-theme', files: [...files], rules: {'mpfrontend/no-raw-color': 'off', 'mpfrontend/no-handwritten-css': 'off'}};
+}
+/** The one global style entry of an app: imports only (2.0.0). */
 export const defaultGlobalStyleEntries: readonly string[] = ['**/src/app/globals.css'];
+/**
+ * The view files of a feature, an app or a package: they render props and emit events. Logic that can leave them
+ * goes to `utils/` (plain logic) or `hooks/` (logic that needs React); these limits catch what stays behind.
+ */
+export const defaultViewFiles: readonly string[] = ['**/src/**/ui/**/*.{ts,tsx}'];
+/** The limits of a view file: decisions per function and lines per function. */
+export const VIEW_LIMITS = Object.freeze({complexity: 8, maxLinesPerFunction: 80});
 /** Build output, dependencies and generated contracts are never linted by hand-written rules. */
 export const defaultIgnores: readonly string[] = [
   '**/node_modules/**', '**/dist/**', '**/.next/**', '**/.nx/**', '**/runtime-assets/**', '**/coverage/**',
@@ -51,6 +69,10 @@ export type WorkspaceConfigOptions = Readonly<{
   depConstraints?: readonly DepConstraint[];
   /** Replaces the default theme and token file globs. */
   themeFiles?: readonly string[];
+  /** Replaces the default globs of an app's theme files, which may only import the product theme. */
+  appThemeFiles?: readonly string[];
+  /** Replaces the default globs of view files, which get the complexity and function length limits. */
+  viewFiles?: readonly string[];
   /** Replaces the default global style entry globs. */
   globalStyleEntries?: readonly string[];
   /** Added to the default ignores. */
@@ -80,6 +102,8 @@ export const plugin: ESLint.Plugin = {
 export function workspaceConfig(options: WorkspaceConfigOptions = {}): Linter.Config[] {
   const themeFiles = [...(options.themeFiles ?? defaultThemeFiles)];
   const globalStyleEntries = [...(options.globalStyleEntries ?? defaultGlobalStyleEntries)];
+  const appThemeFiles = [...(options.appThemeFiles ?? defaultAppThemeFiles)];
+  const viewFiles = [...(options.viewFiles ?? defaultViewFiles)];
   const physical = ['error', {allow: (options.allowedPhysical ?? []).map(entry => ({...entry}))}] as Linter.RuleEntry;
   const typescript = (tseslint.configs.recommended as unknown as Linter.Config[])
     .map(config => ({...config, files: config.files ?? [...codeFiles]}));
@@ -107,6 +131,16 @@ export function workspaceConfig(options: WorkspaceConfigOptions = {}): Linter.Co
       },
     },
     {
+      // A view renders and emits events: calculations, parsing and multi-step handlers belong in utils/ or hooks/.
+      name: 'mpfrontend/views',
+      files: viewFiles,
+      ignores: ['**/*.test.{ts,tsx}'],
+      rules: {
+        complexity: ['error', VIEW_LIMITS.complexity],
+        'max-lines-per-function': ['error', {max: VIEW_LIMITS.maxLinesPerFunction, skipBlankLines: true, skipComments: true}],
+      },
+    },
+    {
       // Configuration files are tooling glue: an app configuration imports the workspace configuration.
       name: 'mpfrontend/configuration-files',
       files: ['**/*.config.{js,mjs,cjs,ts,mts}'],
@@ -127,7 +161,12 @@ export function workspaceConfig(options: WorkspaceConfigOptions = {}): Linter.Co
     {
       name: 'mpfrontend/global-style-entry',
       files: globalStyleEntries,
-      rules: {'mpfrontend/no-handwritten-css': ['error', {css: 'global-entry'}]},
+      rules: {'mpfrontend/no-handwritten-css': ['error', {css: 'imports-only'}]},
+    },
+    {
+      name: 'mpfrontend/app-theme',
+      files: appThemeFiles,
+      rules: {'mpfrontend/no-handwritten-css': ['error', {css: 'imports-only'}]},
     },
     {
       name: 'mpfrontend/theme-layer',

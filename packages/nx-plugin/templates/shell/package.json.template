@@ -1,0 +1,43 @@
+{
+  "name": "@__SCOPE__/shell",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./config": {
+      "types": "./dist/config/app.d.ts",
+      "import": "./dist/config/app.js"
+    },
+    "./theme.css": "./src/theme/theme.css",
+    "./tailwind.css": "./src/theme/tailwind.css"
+  },
+  "files": [
+    "dist",
+    "src/theme/theme.css",
+    "src/theme/tailwind.css"
+  ],
+  "dependencies": {
+    "@mpfrontend/access-react": "2.0.0",
+    "@mpfrontend/app-layout": "2.0.0",
+    "@mpfrontend/data-react": "2.0.0",
+    "@mpfrontend/i18n": "2.0.0",
+    "@mpfrontend/tokens": "2.0.0",
+    "@mpfrontend/ui": "2.0.0",
+    "@tanstack/react-query": "5.104.0",
+    "next": "16.4.6",
+    "nuqs": "2.10.1",
+    "react": "19.3.0",
+    "react-dom": "19.3.0"
+  },
+  "devDependencies": {
+    "@testing-library/dom": "10.4.2",
+    "@testing-library/react": "16.3.3",
+    "@testing-library/user-event": "14.6.13",
+    "jsdom": "31.0.1",
+    "vitest": "5.1.2"
+  }
+}

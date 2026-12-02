@@ -3,7 +3,7 @@ import {useEffect,useState,type ReactNode} from 'react';
 import {useMutation,useQuery,useQueryClient,type UseMutationResult,type UseQueryResult} from '@tanstack/react-query';
 import {useQueryStates} from 'nuqs';
 import {useAccessCapture,useAccessScope,useAccessStatus} from '@mpfrontend/access-react';
-import type {ListSort,ListState} from '@mpfrontend/ftg-core';
+import type {ListSort,ListState} from './list-protocol.js';
 import {inScope,scopedQueryKey,type ListUrlState,type ViewCheck} from './shared.js';
 
 // The functions of the URL state and the query keys are in the shared entry, `@mpfrontend/data-react/shared`, which

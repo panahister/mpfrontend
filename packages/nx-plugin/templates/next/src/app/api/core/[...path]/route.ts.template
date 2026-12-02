@@ -1,0 +1,29 @@
+import { appId, bffOrigin, bffSessionCookie } from '../../../../config/server';
+import { transferHandler, type TransferContext } from '../../../../api/server/transfer';
+
+/**
+ * The `core` API of the ftg forms and tables: `/api/core/<path>` is relayed to the BFF under `/<app>/<path>` with
+ * the session cookie, the CSRF token and the content headers only. The browser never calls the backend; the BFF's
+ * allowlist decides which operations exist and the services behind it decide what is allowed.
+ */
+const relay = transferHandler(() => ({
+  bffOrigin,
+  basePath: '/' + appId,
+  sessionCookie: bffSessionCookie ?? '',
+}));
+
+export async function GET(request: Request, context: TransferContext) {
+  return relay(request, context);
+}
+export async function POST(request: Request, context: TransferContext) {
+  return relay(request, context);
+}
+export async function PUT(request: Request, context: TransferContext) {
+  return relay(request, context);
+}
+export async function PATCH(request: Request, context: TransferContext) {
+  return relay(request, context);
+}
+export async function DELETE(request: Request, context: TransferContext) {
+  return relay(request, context);
+}

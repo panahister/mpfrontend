@@ -1,0 +1,15 @@
+import { defineConventions } from 'ftg';
+
+// How this backend talks. Change only what differs from the preset.
+export default defineConventions({
+  preset: 'generic',
+  // Where validation errors are in an error response, so forms can put them on the right fields.
+  validationErrors: {
+    status: [400, 422],
+    errorsPath: 'errors',
+    fieldKey: 'field',
+    messageKey: 'message',
+    codeKey: 'code',
+    messagePath: 'message',
+  },
+});

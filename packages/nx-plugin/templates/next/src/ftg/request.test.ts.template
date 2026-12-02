@@ -1,0 +1,25 @@
+import { expect, test, vi } from 'vitest';
+import { CORE_API_BASE, coreRequest, requestInit } from './request';
+
+test('a JSON body is sent as JSON, a call without one sends no body', () => {
+  const post = requestInit({ method: 'POST', path: '/orders', body: { name: 'a' } });
+  expect(post.body).toBe('{"name":"a"}');
+  expect(post.headers).toMatchObject({ 'content-type': 'application/json' });
+  const get = requestInit({ method: 'GET', path: '/orders' });
+  expect(get.body).toBeUndefined();
+  expect(get.headers).not.toHaveProperty('content-type');
+});
+
+test('form data is passed as it is, so the browser writes its content type', () => {
+  const body = new FormData();
+  const init = requestInit({ method: 'POST', path: '/files', body });
+  expect(init.body).toBe(body);
+  expect(init.headers).not.toHaveProperty('content-type');
+});
+
+test('calls go to the app relay and an answer that is not JSON is null', async () => {
+  const send = vi.fn(async () => new Response('down', { status: 503 }));
+  const response = await coreRequest({ method: 'GET', path: '/orders?page=0' }, send as unknown as typeof fetch);
+  expect(send).toHaveBeenCalledWith(CORE_API_BASE + '/orders?page=0', expect.objectContaining({ method: 'GET' }));
+  expect(response).toEqual({ status: 503, data: null });
+});

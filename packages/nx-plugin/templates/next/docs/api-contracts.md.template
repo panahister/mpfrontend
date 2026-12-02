@@ -2,21 +2,19 @@
 
 - Captured contract: `contracts/openapi/presentation/__APP_NAME__/openapi.json`, an approved and
   immutable OpenAPI input of this workspace.
-- Selection: `ftg.config.json` selects the operations this app uses. The `ftg-generate` target writes
-  `src/api/generated/catalog/`, and the `generated-check` target refuses drift.
-- Server boundary: `src/api/server/catalog.ts` sends the BFF only the parameters of the list protocol in
-  `src/entities/catalog/model/catalog-list.ts` and validates the response with the generated reader before a
-  feature sees it. The test beside the protocol checks it against the captured contract: a parameter that
-  `listCatalog` does not declare fails it.
+- Forms and tables: `ftg generate form|table --from ../../contracts/openapi/presentation/__APP_NAME__/openapi.json
+  --operation <operationId>`, run in this app's folder, writes each form or table into its own feature and its model
+  into the entity, with a test beside it. `ftg validate` (the `ftg-validate` target) is the gate for anything a
+  person, a generator or an assistant wrote, and `ftg api diff` says what changed in the contract since. The rules
+  a contract must follow for generation are in ftg's `docs/openapi-backend-rules.md`.
+- Calls: the forms and tables call the `core` API through `src/ftg/request.ts`, which sends them to the app's
+  route `/api/core/...` (`src/app/api/core/[...path]/route.ts`). It relays them to the BFF under
+  `/__APP_NAME__/...` with the session cookie named by `BFF_SESSION_COOKIE`, Origin, the CSRF token, the
+  idempotency key, Accept-Language and the content headers only.
+- Permissions: an `ftg access` rule names a capability; `src/ftg/permissions.ts` asks the access snapshot for it.
+  This is presentation only: the gateway and the services decide.
 - Transfers: `src/app/api/transfer/[...path]/route.ts` relays the BFF's streamed routes under
-  `/__APP_NAME__/transfer/` (uploads and downloads, as streams) through `src/api/server/transfer.ts`. It
-  forwards only the session cookie named by `BFF_SESSION_COOKIE`, Origin, the CSRF token, the
-  idempotency key, Accept-Language and the content headers; the BFF's routes decide which paths, media
-  types and sizes exist.
-- Example read: the template reads `listCatalog`, which declares the query parameters `page`, `size` and
-  `search` and answers a paged response with `items`, `number`, `total`, `pageCount` and `hasMore`. Replace it
-  with an approved contract of this product, and its list protocol with the way that contract pages, sorts and
-  filters.
+  `/__APP_NAME__/transfer/` (uploads and downloads, as streams) through `src/api/server/transfer.ts`.
 
-Record each further operation here when `ftg.config.json` selects it: its operation id, the screens that
-use it and what the app assumes about it.
+Record each operation here when a form or table uses it: its operation id, the screens that use it and what the app
+assumes about it.

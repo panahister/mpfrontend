@@ -1,0 +1,5 @@
+import workspace from '../../eslint.config.mjs';
+import { productTheme } from '@mpfrontend/workspace-config/eslint';
+
+// The workspace profile, and the product theme: the one place of the workspace that sets token values.
+export default [...workspace, productTheme()];

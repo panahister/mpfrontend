@@ -15,7 +15,7 @@ only its own additions after the shared part.
 
 | Export | Contents |
 |---|---|
-| `@mpfrontend/workspace-config/eslint` | `workspaceConfig(options)`, `defaultDepConstraints`, `defaultThemeFiles`, `defaultGlobalStyleEntries`, `defaultIgnores` and the `plugin` with the rules below |
+| `@mpfrontend/workspace-config/eslint` | `workspaceConfig(options)`, `defaultDepConstraints`, `defaultThemeFiles`, `defaultAppThemeFiles`, `defaultGlobalStyleEntries`, `defaultViewFiles`, `defaultIgnores`, `VIEW_LIMITS` and the `plugin` with the rules below |
 | `@mpfrontend/workspace-config/prettier` | The formatter profile: print width 100, single quotes, trailing commas, LF line endings |
 | `@mpfrontend/workspace-config/tsconfig/base.json` | Strict TypeScript options shared by every project |
 | `@mpfrontend/workspace-config/tsconfig/next.json` | The base plus the Next.js application options |
@@ -27,14 +27,36 @@ only its own additions after the shared part.
 |---|---|
 | `@nx/enforce-module-boundaries` | An import that crosses the tag constraints: an app importing another app, a shared package importing an app, a universal project importing a runtime-specific one |
 | `mpfrontend/no-raw-color` | Hex values, `rgb()`, `rgba()`, `hsl()`, `hsla()` (and the other colour functions) and named colours in TS, TSX and CSS; Tailwind palette utilities such as `text-red-500`; Tailwind arbitrary colour values such as `bg-[#123456]` |
-| `mpfrontend/no-handwritten-css` | Any CSS file outside the theme layer and the global entry; class and id rules, keyframes, font faces and `@theme` in the global entry; inline `style` objects other than CSS custom properties; `<style>` elements |
+| `mpfrontend/no-handwritten-css` | Any CSS file outside the theme layer; any rule in a file of imports (an app's global entry and an app's theme files, mode `imports-only`), and any at-rule there other than `@import`, `@source`, `@reference`, `@plugin`, `@config` and `@charset`; inline `style` objects other than CSS custom properties; `<style>` elements |
+| `complexity`, `max-lines-per-function` (block `mpfrontend/views`) | A function in a view file (`ui/` folders, tests excepted) with a complexity above `VIEW_LIMITS.complexity` (8) or more than `VIEW_LIMITS.maxLinesPerFunction` (80) lines, blank lines and comments not counted |
 | `mpfrontend/logical-properties` | Physical left and right in TS, TSX and CSS: utilities such as `ml-2`, `pr-4`, `left-0`, `border-l`, `rounded-tr-md`, `text-right` and `float-left` (also behind variants), inline style keys such as `marginLeft`, CSS properties such as `margin-left`, `right` and `border-top-left-radius`, and `left` or `right` for `text-align`, `float` and `clear`. Logical forms (`ms-*`, `pe-*`, `start-*`, `border-s`, `text-end`, `margin-inline-start`) pass |
 | `@typescript-eslint/no-explicit-any` | `any` in hand-written code |
 
 CSS variables such as `var(--mp-surface-panel)`, `currentColor`, `transparent` and Tailwind arbitrary
 values that are not colours (`w-[42rem]`, `grid-cols-[1fr_2fr]`) stay allowed. Generated contracts
-(`**/generated/**`, `*.gen.ts`) and build output are not linted as hand-written code; `generated-check`
-owns them.
+(`**/generated/**`, `*.gen.ts`) and build output are not linted as hand-written code; their generator owns them.
+
+## Styles and themes
+
+Since 2.0.0 a product has one theme. The product theme lives in the workspace's shell package, and the theme layer
+(`defaultThemeFiles`, `['**/packages/shell/src/theme/**', '**/themes/**']`) is the only place where raw colours and
+token CSS are allowed. Two kinds of files hold imports only (mode `imports-only` of `mpfrontend/no-handwritten-css`):
+
+- the global style entry of an app (`defaultGlobalStyleEntries`, `['**/src/app/globals.css']`, block
+  `mpfrontend/global-style-entry`), which imports Tailwind, the framework styles and the app theme; the base element
+  rules come from `@mpfrontend/ui/styles.css`;
+- the theme files of an app (`defaultAppThemeFiles`, `['**/apps/*/src/theme/**']`, block `mpfrontend/app-theme`),
+  which import the product theme of the shell and re-export its brands. A token value there fails.
+
+The mode `global-entry`, which allowed base element rules in the global entry, remains in the rule's schema for a
+workspace that configures it; no default uses it.
+
+## Views
+
+A component renders props and emits events; plain logic belongs in `utils/` or `model/` and React logic in
+`hooks/`. The block `mpfrontend/views` catches what stays behind in the view files (`defaultViewFiles`,
+`['**/src/**/ui/**/*.{ts,tsx}']`, test files excepted): ESLint's `complexity` at `VIEW_LIMITS.complexity` (8) and
+`max-lines-per-function` at `VIEW_LIMITS.maxLinesPerFunction` (80, blank lines and comments not counted).
 
 ## Configuration
 
@@ -45,8 +67,10 @@ import {defaultDepConstraints, workspaceConfig} from '@mpfrontend/workspace-conf
 
 export default [
   ...workspaceConfig({
-    themeFiles: ['**/src/theme/**', '**/themes/**'],
+    themeFiles: ['**/packages/shell/src/theme/**', '**/themes/**'],
+    appThemeFiles: ['**/apps/*/src/theme/**'],
     globalStyleEntries: ['**/src/app/globals.css'],
+    viewFiles: ['**/src/**/ui/**/*.{ts,tsx}'],
     depConstraints: [
       ...defaultDepConstraints,
       {sourceTag: 'scope:billing', onlyDependOnLibsWithTags: ['scope:billing', 'scope:shared']},
@@ -58,7 +82,7 @@ export default [
 ];
 ```
 
-`allowedPhysical` lists the physical values a workspace keeps, each with the reason it does not depend on
+Each glob option replaces its default; the globs above are the defaults. `allowedPhysical` lists the physical values a workspace keeps, each with the reason it does not depend on
 the text direction; an entry without a reason of at least ten characters is a configuration error. It is
 empty by default, and the sources and templates of MP Frontend need no entry (a test lints them all).
 

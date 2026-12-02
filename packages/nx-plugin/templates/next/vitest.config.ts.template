@@ -1,0 +1,11 @@
+import { defineConfig } from 'vitest/config';
+
+// Apps test with Vitest and Testing Library in a DOM, as ftg's generated form and table tests do. A test that needs
+// Node instead (a server boundary) says so in its first line: `// @vitest-environment node`.
+export default defineConfig({
+  test: {
+    environment: 'jsdom',
+    include: ['src/**/*.test.{ts,tsx}'],
+    testTimeout: 30000,
+  },
+});

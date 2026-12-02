@@ -1,12 +1,11 @@
-import { test } from 'node:test';
-import assert from 'node:assert/strict';
+import { expect, test } from 'vitest';
 import { next__Feature__Status } from './__feature__';
 
 test('a result is accepted only while the workflow is running', () => {
-  assert.equal(next__Feature__Status('idle', 'start'), 'running');
-  assert.equal(next__Feature__Status('running', 'succeed'), 'done');
-  assert.equal(next__Feature__Status('running', 'fail'), 'failed');
-  assert.equal(next__Feature__Status('failed', 'start'), 'running');
-  assert.equal(next__Feature__Status('idle', 'succeed'), 'idle');
-  assert.equal(next__Feature__Status('done', 'fail'), 'done');
+  expect(next__Feature__Status('idle', 'start')).toBe('running');
+  expect(next__Feature__Status('running', 'succeed')).toBe('done');
+  expect(next__Feature__Status('running', 'fail')).toBe('failed');
+  expect(next__Feature__Status('failed', 'start')).toBe('running');
+  expect(next__Feature__Status('idle', 'succeed')).toBe('idle');
+  expect(next__Feature__Status('done', 'fail')).toBe('done');
 });

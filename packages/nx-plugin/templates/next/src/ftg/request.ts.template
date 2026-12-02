@@ -1,0 +1,27 @@
+import type { ApiRequest, ApiResponse } from 'ftg/form';
+
+/** Where the browser sends the `core` API's calls: the app's own relay route, never the backend. */
+export const CORE_API_BASE = '/api/core';
+
+/** The fetch options of one call: JSON is sent as JSON, form data (files) as it is, with its own content type. */
+export function requestInit(request: ApiRequest): RequestInit {
+  const form = typeof FormData !== 'undefined' && request.body instanceof FormData;
+  const json = !form && request.body !== undefined;
+  return {
+    method: request.method,
+    credentials: 'same-origin',
+    cache: 'no-store',
+    headers: json ? { 'content-type': 'application/json', accept: 'application/json' } : { accept: 'application/json' },
+    ...(form ? { body: request.body as FormData } : json ? { body: JSON.stringify(request.body) } : {}),
+  };
+}
+
+/**
+ * The `core` API of the ftg forms and tables. Calls go through `src/app/api/core/[...path]/route.ts`, which relays
+ * them to the BFF with the session cookie; the BFF and the services behind it decide what is allowed. An answer that
+ * is not JSON is `null`, never thrown.
+ */
+export async function coreRequest(request: ApiRequest, send: typeof fetch = fetch): Promise<ApiResponse> {
+  const response = await send(CORE_API_BASE + request.path, requestInit(request));
+  return { status: response.status, data: await response.json().catch(() => null) };
+}

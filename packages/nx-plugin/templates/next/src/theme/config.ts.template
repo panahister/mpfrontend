@@ -1,7 +1,2 @@
-import { validBrand as validateBrand } from '@mpfrontend/tokens';
-// The app owns its approved theme registry. Core never inserts a product DLS.
-export const brands = ['neutral'] as const;
-export type Brand = (typeof brands)[number];
-export function validBrand(value: unknown): Brand {
-  return validateBrand(value, brands, 'neutral');
-}
+// The brands come from the product shell; this app sets no theme of its own.
+export { brands, validBrand, type Brand } from '__SHELL__/config';

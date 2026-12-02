@@ -4,3 +4,13 @@ import type { __Feature__Status } from '../model/__feature__';
 export function is__Feature__Busy(status: __Feature__Status): boolean {
   return status === 'running';
 }
+
+/** The catalog key of the status line the view shows, or none while idle or running. */
+export function status__Feature__Message(
+  status: __Feature__Status,
+  available: boolean,
+): 'unbound' | 'done' | 'failed' | undefined {
+  if (!available) return 'unbound';
+  if (status === 'done' || status === 'failed') return status;
+  return undefined;
+}

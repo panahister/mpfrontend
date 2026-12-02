@@ -5,57 +5,52 @@ description: Integrate approved local OpenAPI 3.1 responses or explicitly select
 
 # Integrate an explicit API contract
 
-Requires MP Frontend CLI `1.2.0`. Read the consumer instructions and the named API owner's
+Requires MP Frontend CLI `2.0.0`. Read the consumer instructions and the named API owner's
 contract before edits. An implementation request permits scoped integration; a review alone does not.
+
+Since 2.0.0 the models, validators, forms and tables of an operation come from `ftg`, the CLI of the
+`ftg` package (FTG-CLI), which every app depends on. MP Frontend's own generator (`ftg.config.json`,
+read models, standalone Ajv validators) is retired; never recreate it, and treat a leftover
+`ftg.config.json` or generated read-model folder as an upgrade item (`mpfrontend-upgrade-project`).
 
 Establish the public presentation boundary: browser paths, server operation bindings, auth/roles,
 errors and the fields intentionally exposed. A backend URL, response example or DTO is not an
 approved browser contract. Preserve the internal/private boundary and any existing exposure policy.
 Record upstream identity/digest and explicit projection differences; do not fabricate missing success
-schemas. Ask the API owner to correct its OpenAPI or get a reviewed projection before proceeding.
+schemas. Ask the API owner to correct its OpenAPI or get a reviewed projection before proceeding. The
+rules a contract must follow for generation are in ftg's own `docs/openapi-backend-rules.md`.
 
-The current generator supports finite OpenAPI 3.1 object/array read shapes, required versus nullable,
-primitive enums and scalar dictionaries. It rejects recursive/unsupported composed types, meaningful
-reference siblings and mixed fixed/dictionary signatures. Unsupported diagnostics are prerequisites,
-not permission to erase constraints. Response fields are always non-editable; a response cannot
-become a write contract merely because it lacks readOnly annotations.
+Place the approved, immutable contract at `contracts/openapi/presentation/<app>/openapi.json`, as the
+workspace's `contracts/README.md` says. Check that the app has its ftg wiring, as `mpfrontend create app`
+writes it: `ftg.config.ts` (kit `custom`, import path `@mpfrontend/ui/ftg`), `src/ftg/ftg.ui.ts`,
+`src/ftg/ftg-provider.tsx`, `src/ftg/request.ts`, `src/ftg/permissions.ts`,
+`src/ftg/apis/core/conventions.ts`, `src/ftg/registry/index.ts` and the relay route
+`src/app/api/core/[...path]/route.ts`. Describe how the backend reports validation errors in
+`conventions.ts`; change only what differs from the preset. Do not run `ftg init` over an app that already
+has this wiring, and never switch the kit to shadcn.
 
-Configure a local `ftg.config.json` with `openapi`, `output` and explicit `resources` selections
-(`name`, `operationId`, optional `responsePath` and explicit `responseStatus` 200/201/202; default 200).
-`responsePath` selects table fields; generated `ReadModels` and `parseRead` validate the **whole
-selected JSON response**, not just the selected row. Do not relabel a 201/202 operation as 200.
-Use a new/owned generated output location, retaining all authored overrides separately.
+The browser never calls a backend. ftg's requests go through `src/ftg/request.ts` to the app's relay
+route, which forwards them to the BFF with the session cookie, the CSRF token and the content headers only;
+the BFF allowlist decides which operations exist. Add an operation to the BFF's approved route allowlist
+only with the API owner's decision; never widen it to make a form work.
 
-For an authorized input integration, select a separate `requests` entry by its exact `name` and
-`operationId`. The current profile requires a mutation operation with a required application/json
-object body and explicitly closed objects at every level. `RequestModels`, `requests` metadata and
-`parseRequest` validate this declared body: read-only fields are excluded/forbidden, write-only
-inputs are included, and unknown fields/constraints are not stripped or coerced. An open or optional
-body requires a reviewed contract/profile decision, not a guessed allowlist. Form defaults, widgets,
-read-to-form mappings and dirty-field transforms remain authored. A complete PUT body is not a
-guarded partial update; do not infer PATCH, concurrency or field permissions from these types.
+Check `pnpm exec mpfrontend --version` and `pnpm exec ftg doctor`. Generate within the requested scope,
+inside the app: `pnpm exec ftg generate form --from <contract> --operation <operationId>` or
+`pnpm exec ftg generate table --from <contract> --operation <operationId> --features <list>`. ftg writes
+each form or table into the feature that owns it (`src/features/{feature}`) and its model into the entity
+(`src/entities/{entity}`), with a Vitest test. Inspect the diff and the names it asks you to register (data
+sources, actions) instead of inventing their behavior. Record each operation in the app's
+`docs/api-contracts.md`.
 
-Check `pnpm exec mpfrontend --version`. Run `pnpm exec ftg generate --config <config> --dry-run
---json`, inspect the plan, then generate only within the requested implementation scope. Run
-`pnpm exec ftg check --config <config> --json`. A lock/collision/drift failure needs inspection of
-its actual owner; never delete a live writer marker or use force overwrite.
+Declare access with `ftg access` (an `ftg access` rule names a capability; `src/ftg/permissions.ts` asks
+the MP access snapshot for it). This is presentation only: CSRF, identity, roles and backend enforcement
+stay authoritative, and a field the person may not change is never sent.
 
-Use the exact pinned Ajv/ajv-formats runtime-helper dependencies from the compatible template.
-Generation compiles standalone validators; do not compile schemas dynamically in the browser or
-weaken CSP with unsafe-eval. Call generated `parseRead` before protected results reach state/rendering,
-while keeping the consumer's authority/abort fence. Its generic error must not log response payloads.
-
-Verify valid and malformed actual-contract responses, nullable/optional fields, required values,
-extra/write-only fields, formats and numeric/string/array limits as applicable. No coercion, default
-insertion, field stripping or business mutation may hide an invalid read. Prove drift failure in an
-isolated fixture and show that regeneration preserves authored overrides. Run actual Nx targets
-uncached; compare the FTG manifest hash with the immutable contract served to Swagger.
-
-For selected requests, also prove rejection of read-only/unknown fields, malformed nested inputs,
-and missing write-only required values without logging them. Validate before the existing protected
-server mutation path; generated validation never replaces CSRF, identity, roles or backend enforcement.
-Prove unknown resource/request names cannot invoke inherited validator-object properties.
+Run `pnpm exec ftg validate` and the app's Nx `ftg-validate`, `test`, `lint`, `typecheck` and `build`
+targets uncached. After a contract change, run `pnpm exec ftg api diff` and regenerate what it names;
+never edit around a validation failure. Verify valid and malformed responses, validation errors placed on
+their fields, nullable/optional fields and a denied operation in the generated tests or your own.
 
 Report observed commands, counts, contract identities and gaps. Format/source installation does not
 prove Codex/Claude behavioral parity. Do not change Figma, publish, deploy or claim production-ready
-authorization, HA or complete write-model acceptance from generated read models.
+authorization, HA or complete write-model acceptance from generated forms and tables.

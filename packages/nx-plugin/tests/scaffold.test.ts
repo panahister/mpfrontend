@@ -1,14 +1,14 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {mkdir, mkdtemp, readFile, readdir, rm, writeFile} from 'node:fs/promises';
-import {join, relative} from 'node:path';
+import {join, posix, relative} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {ESLint} from 'eslint';
 import * as prettier from 'prettier';
 import {createTreeWithEmptyWorkspace} from '@nx/devkit/testing';
 import {workspaceConfig} from '@mpfrontend/workspace-config/eslint';
 import formatter from '@mpfrontend/workspace-config/prettier';
-import {applicationFiles, createApplication, createFeature, createPackage, createRoute, featureFiles, routeFiles} from '../src/index.js';
+import {applicationFiles, createApplication, createFeature, createPackage, createRoute, createShell, shellFiles} from '../src/index.js';
 import featureGenerator from '../src/feature-generator.js';
 import routeGenerator from '../src/route-generator.js';
 import packageGenerator from '../src/package-generator.js';
@@ -25,6 +25,7 @@ async function workspace(): Promise<string> {
     await writeFile(join(root, 'package.json'), JSON.stringify({name: 'acme', private: true}) + '\n');
     await writeFile(join(root, 'prettier.config.mjs'), 'export default ' + JSON.stringify(formatter) + ';\n');
     await mkdir(join(root, 'apps'));
+    await createShell({root});
     await createApplication({name: 'web', directory: join(root, 'apps/web')});
     return root;
   } catch (error) {
@@ -42,53 +43,36 @@ async function files(root: string, directory = ''): Promise<string[]> {
   return result.sort();
 }
 
-test('the template catalog example is the output of the feature and route generators', async () => {
-  const app = await applicationFiles('web');
-  const feature = await featureFiles('catalog', {resource: 'catalog', operationId: 'listCatalog', generatedOutput: 'src/api/generated/catalog'});
-  // The template uses its example feature exactly as generated.
-  for (const [path, content] of Object.entries(feature)) assert.equal(app[path], content, path);
-  // The template ships English only: one catalog per set, and a registry with English alone.
+test('the application template is a home route over the shell, wired for ftg, with no example features', async () => {
+  const app = await applicationFiles('web', '@acme/shell');
+  // English only, and the app's own catalog is its only catalog set: the document's catalogs are the shell's.
   const catalogs = Object.keys(app).filter(path => /\/messages\/[^/]+\.ts$/.test(path)).sort();
-  assert.deepEqual(catalogs, ['src/features/catalog/model/messages/en.ts', 'src/features/preferences/model/messages/en.ts', 'src/i18n/messages/en.ts']);
-  assert.match(app['src/config/app.ts']!, /locales: \{ en: \{ direction: 'ltr' \} \},\n  defaultLocale: 'en',/);
-  for (const [path, content] of Object.entries({...routeFiles('catalog', 'catalog', 'CatalogScreen'),
-    ...routeFiles('catalog/[position]', 'catalog', 'CatalogDetailScreen')})) assert.equal(app[path], content, path);
-  for (const folder of ['ui', 'model', 'hooks', 'api', 'utils']) {
-    assert.ok(Object.keys(feature).some(path => path.startsWith('src/features/catalog/' + folder + '/')), folder);
-  }
-  assert.ok(feature['src/features/catalog/index.ts']);
-  assert.ok(feature['src/entities/catalog/index.ts'], 'a shared entity place');
-  assert.match(feature['src/api/server/catalog.ts']!, /from '\.\.\/generated\/catalog\/read-models\.gen'/);
-  assert.equal(JSON.parse(app['ftg.config.json']!).output, 'src/api/generated/catalog');
-  // The view renders and emits intent; fetching and persistence are outside it.
-  const list = feature['src/features/catalog/ui/catalog-list.tsx']!;
-  assert.doesNotMatch(list, /\bfetch\(|document\.cookie|useState/);
-  // The list route uses both conventions: URL state read the same way on the server and in the browser, and
-  // server data read under the access scope through the app's own route, with only declared parameters sent.
-  assert.match(list, /mode: 'server'/);
-  assert.match(feature['src/features/catalog/hooks/use-catalog-list.ts']!, /useScopedQuery[\s\S]*useTableUrlState|useTableUrlState[\s\S]*useScopedQuery/);
-  assert.match(feature['src/features/catalog/ui/catalog-screen.tsx']!, /CATALOG_URL_STATE\.read\(/);
-  assert.match(feature['src/features/catalog/api/catalog-read.ts']!, /fetch\('\/api\/catalog' \+ search/);
-  assert.match(feature['src/app/api/catalog/route.ts']!, /CATALOG_URL_STATE\.read\(/);
-  assert.match(feature['src/api/server/catalog.ts']!, /listSearchParams\(CATALOG_LIST, state\)/);
-  assert.match(feature['src/entities/catalog/model/catalog-list.ts']!, /operationId: 'listCatalog'/);
-  assert.match(app['src/app/layout.tsx']!, /<Providers snapshot=\{visitorAccess\(\)\}>/);
-  assert.match(app['src/app/providers.tsx']!, /<QueryScope>/);
+  assert.deepEqual(catalogs, ['src/i18n/messages/en.ts']);
+  assert.ok(!Object.keys(app).some(path => path.startsWith('src/features/') || path.startsWith('src/entities/')), 'no example feature');
+  assert.match(app['src/config/app.ts']!, /from '@acme\/shell\/config'/);
+  assert.match(app['src/app/layout.tsx']!, /access=\{visitorAccess\(\)\}/);
+  assert.match(app['src/app/layout.tsx']!, /<FtgRoot locale=\{preferences\.locale\}>/);
   assert.doesNotMatch(app['src/config/access.ts']!, /capabilities: \{ *[a-z'"]/, 'the visitor snapshot grants nothing');
-  assert.match(app['src/features/preferences/api/preference-cookie.ts']!, /document\.cookie/);
+  // The relay of the ftg calls answers every method a form or table sends.
+  const relay = app['src/app/api/core/[...path]/route.ts']!;
+  for (const method of ['GET', 'POST', 'PUT', 'PATCH', 'DELETE']) assert.match(relay, new RegExp('export async function ' + method + '\\('));
+  // Views render; logic sits in utils and hooks (feedback 3): the navigation is built outside the layout.
+  assert.match(app['src/config/navigation.ts']!, /export function appNavigation/);
+  assert.match(app['src/ftg/permissions.ts']!, /reader\.can\(key\)/);
 });
 
 test('create app writes the repository files of the layout standard without values', async () => {
-  const app = await applicationFiles('web');
+  const app = await applicationFiles('web', '@acme/shell');
   assert.equal(app['.env.example'], '# Environment variables this app reads. Supply values from the deployment, never from this file.\nBFF_ORIGIN=\nBFF_SESSION_COOKIE=\nENABLE_API_DOCS=\n');
   for (const line of app['.env.example']!.split('\n')) assert.ok(line === '' || line.startsWith('#') || line.endsWith('='), line);
-  assert.ok(app['docs/overview.md']?.includes('/catalog/[position]'));
+  assert.ok(app['docs/overview.md']?.includes('ProductDocument'));
+  assert.ok(app['docs/overview.md']?.includes('## Code in a component'));
   // The folders of the layout standard that start empty are documented with their rule, never generated.
   for (const location of ['src/ui/', 'src/hooks/', 'src/utils/', 'src/tests/', 'public/', 'docs/business-rules.md', 'docs/adr/', 'infra/']) {
     assert.ok(app['docs/overview.md']?.includes('`' + location + '`'), location);
     assert.ok(!Object.keys(app).some(path => path.startsWith(location)), location + ' is not generated');
   }
-  assert.ok(app['docs/api-contracts.md']?.includes('src/api/generated/catalog/'));
+  assert.ok(app['docs/api-contracts.md']?.includes('ftg generate form|table'));
 });
 
 test('a screen feature has the five folders and an entry; dry-run writes nothing; an existing feature is refused', async () => {
@@ -101,7 +85,7 @@ test('a screen feature has the five folders and an entry; dry-run writes nothing
     const created = await createFeature({app: 'apps/web', name: 'order-review', root});
     assert.deepEqual(created.files, preview.files);
     assert.equal(created.formatted, true);
-    const feature = created.files.map(path => relative('apps/web/src/features/order-review', path));
+    const feature = created.files.map(path => posix.relative('apps/web/src/features/order-review', path));
     for (const folder of ['ui', 'model', 'hooks', 'api', 'utils']) assert.ok(feature.some(path => path.startsWith(folder + '/')), folder);
     assert.ok(feature.includes('index.ts'));
     // A catalog per app locale: the template's app has English only.
@@ -126,18 +110,18 @@ test('a screen feature has the five folders and an entry; dry-run writes nothing
     await rm(root, {recursive: true, force: true});
   }
 });
-
 // A test fixture, never a built-in locale: a private-use pseudo-locale tag, written right to left.
 const RTL = 'qps-plocm';
+/** Since 2.0.0 the product registry is the shell's; an app re-exports it. */
 async function registry(root: string, locales: string, defaultLocale: string) {
-  const path = join(root, 'apps/web/src/config/app.ts');
+  const path = join(root, 'packages/shell/src/config/app.ts');
   const source = await readFile(path, 'utf8');
   const next = source.replace(/createLocaleRegistry\(\{[\s\S]*?\n\}\);/, 'createLocaleRegistry({\n  locales: ' + locales + ',\n  defaultLocale: ' + JSON.stringify(defaultLocale).replaceAll('"', "'") + ',\n});');
   assert.notEqual(next, source);
   await writeFile(path, next);
 }
 
-test('a feature follows the app registry: a product locale next to English, or as the only locale', async () => {
+test('a feature follows the product registry: a product locale next to English, or as the only locale', async () => {
   const root = await workspace();
   try {
     await registry(root, "{ en: { direction: 'ltr' }, '" + RTL + "': { direction: 'rtl' } }", 'en');
@@ -161,19 +145,21 @@ test('a feature follows the app registry: a product locale next to English, or a
   }
 });
 
-test('a list feature binds a selected read of ftg.config.json and keeps an existing entity and boundary', async () => {
-  const root = await workspace();
+test('an app needs the shell, and an existing workspace gets one with create shell', async () => {
+  await mkdir(cache, {recursive: true});
+  const root = await mkdtemp(join(cache, 'mpfrontend-shell-'));
   try {
-    await assert.rejects(createFeature({app: 'apps/web', name: 'archive', resource: 'unknown', root}), /UNKNOWN_RESOURCE/);
-    const created = await createFeature({app: 'apps/web', name: 'archive', resource: 'catalog', root});
-    assert.equal(created.kind, 'list');
-    assert.deepEqual(created.kept, ['apps/web/src/api/server/catalog.ts', 'apps/web/src/app/api/catalog/route.ts',
-      'apps/web/src/entities/catalog/index.ts', 'apps/web/src/entities/catalog/model/catalog-list.test.ts',
-      'apps/web/src/entities/catalog/model/catalog-list.ts', 'apps/web/src/entities/catalog/model/catalog.test.ts',
-      'apps/web/src/entities/catalog/model/catalog.ts']);
-    assert.ok(created.files.every(path => path.startsWith('apps/web/src/features/archive/')));
-    assert.match(await readFile(join(root, 'apps/web/src/features/archive/model/archive-fields.ts'), 'utf8'),
-      /from '\.\.\/\.\.\/\.\.\/api\/generated\/catalog\/resources\.gen'/);
+    await writeFile(join(root, 'package.json'), JSON.stringify({name: '@acme/product', private: true}) + '\n');
+    await mkdir(join(root, 'apps'));
+    await assert.rejects(createApplication({name: 'web', directory: join(root, 'apps/web')}), /APP_PREREQUISITE_MISSING:packages\/shell/);
+    const preview = await createShell({root, dryRun: true});
+    assert.deepEqual(await files(root), ['package.json']);
+    const created = await createShell({root});
+    assert.deepEqual(created.files, preview.files);
+    assert.equal(JSON.parse(await readFile(join(root, 'packages/shell/package.json'), 'utf8')).name, '@acme/shell');
+    await assert.rejects(createShell({root}), /DESTINATION_EXISTS/);
+    await createApplication({name: 'web', directory: join(root, 'apps/web')});
+    assert.equal(JSON.parse(await readFile(join(root, 'apps/web/package.json'), 'utf8')).dependencies['@acme/shell'], 'workspace:*');
   } finally {
     await rm(root, {recursive: true, force: true});
   }
@@ -182,8 +168,8 @@ test('a list feature binds a selected read of ftg.config.json and keeps an exist
 test('a route renders one feature screen through its public entry, and refuses unknown or occupied targets', async () => {
   const root = await workspace();
   try {
-    await createFeature({app: 'apps/web', name: 'archive', resource: 'catalog', root});
-    const detail = await createRoute({app: 'apps/web', path: 'archive/[position]', feature: 'archive', screen: 'ArchiveDetailScreen', root});
+    await createFeature({app: 'apps/web', name: 'archive', root});
+    const detail = await createRoute({app: 'apps/web', path: 'archive/[position]', feature: 'archive', root});
     const page = await readFile(join(root, detail.files[0]!), 'utf8');
     assert.match(page, /from '\.\.\/\.\.\/\.\.\/features\/archive';/);
     assert.match(page, /type Params = Promise<\{ position: string \}>;/);
@@ -243,7 +229,8 @@ test('the Nx generators write the same files and refuse an existing destination'
   tree.write('.prettierrc', JSON.stringify(formatter));
   // The empty test workspace also configures another formatter; a consumer workspace configures Prettier only.
   for (const name of tree.children('')) if (/^\.?oxfmt/.test(name)) tree.delete(name);
-  for (const [path, content] of Object.entries(await applicationFiles('web'))) tree.write('apps/web/' + path, content);
+  for (const [path, content] of Object.entries(await shellFiles('acme', 'acme'))) tree.write(path, content);
+  for (const [path, content] of Object.entries(await applicationFiles('web', '@acme/shell'))) tree.write('apps/web/' + path, content);
   await featureGenerator(tree, {app: 'apps/web', name: 'order-review'});
   assert.ok(tree.exists('apps/web/src/features/order-review/index.ts'));
   assert.ok(tree.exists('apps/web/src/features/order-review/hooks/use-order-review.ts'));
@@ -257,6 +244,7 @@ test('the Nx generators write the same files and refuse an existing destination'
   assert.equal(JSON.parse(tree.read('packages/formatting/package.json', 'utf-8')!).name, '@acme/formatting');
   await assert.rejects(packageGenerator(tree, {name: 'formatting'}), /DESTINATION_EXISTS/);
   await applicationGenerator(tree, {name: 'admin', directory: 'apps/admin'});
-  assert.ok(tree.exists('apps/admin/src/features/catalog/index.ts'));
+  assert.ok(tree.exists('apps/admin/src/app/layout.tsx'));
+  assert.match(tree.read('apps/admin/src/app/layout.tsx', 'utf-8')!, /from '@acme\/shell'/);
   await assert.rejects(applicationGenerator(tree, {name: 'admin', directory: 'apps/admin'}), /DESTINATION_EXISTS/);
 });
