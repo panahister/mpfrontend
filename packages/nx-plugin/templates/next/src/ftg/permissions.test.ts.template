@@ -1,0 +1,22 @@
+import { expect, test } from 'vitest';
+
+import { permissionScope, permissionStatus } from '@/ftg/permissions';
+
+test('a granted snapshot makes ftg permissions ready, any other is an error and never loads forever', () => {
+  expect(permissionStatus('granted')).toBe('ready');
+
+  for (const status of ['missing', 'invalid', 'expired'] as const)
+    expect(permissionStatus(status)).toBe('error');
+});
+
+test('the scope changes with the context and with the revision', () => {
+  expect(permissionScope(undefined)).toBe('');
+
+  expect(permissionScope({ contextRef: 'tenant-a', revision: '1' })).not.toBe(
+    permissionScope({ contextRef: 'tenant-a', revision: '2' }),
+  );
+
+  expect(permissionScope({ contextRef: 'tenant-a', revision: '1' })).not.toBe(
+    permissionScope({ contextRef: 'tenant-b', revision: '1' }),
+  );
+});

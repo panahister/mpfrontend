@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "package": "@mpfrontend/workspace-config",
-  "version": "1.2.0",
+  "version": "2.0.0",
   "entries": {
     "./tsconfig/base.json": {
       "file": "./tsconfig/base.json"
@@ -13,16 +13,23 @@
       "file": "./tsconfig/next.json"
     },
     "./eslint": {
+      "APP_PREFIX": "export declare const APP_PREFIX = \"@/\";",
       "default": "export declare function workspaceConfig(options?: WorkspaceConfigOptions): Linter.Config[];",
+      "defaultAppThemeFiles": "export declare const defaultAppThemeFiles: readonly string[];",
       "defaultDepConstraints": "export declare const defaultDepConstraints: readonly DepConstraint[];",
       "defaultGlobalStyleEntries": "export declare const defaultGlobalStyleEntries: readonly string[];",
       "defaultIgnores": "export declare const defaultIgnores: readonly string[];",
       "defaultThemeFiles": "export declare const defaultThemeFiles: readonly string[];",
+      "defaultViewFiles": "export declare const defaultViewFiles: readonly string[];",
       "DepConstraint": "export type DepConstraint = Readonly<{ sourceTag: string; onlyDependOnLibsWithTags?: readonly string[]; notDependOnLibsWithTags?: readonly string[]; }>;",
+      "PACKAGE_PREFIX": "export declare const PACKAGE_PREFIX = \"#src/\";",
       "PhysicalAllowance": "export type PhysicalAllowance = Readonly<{ value: string; reason: string; }>;",
       "plugin": "export declare const plugin: ESLint.Plugin;",
+      "productTheme": "export declare function productTheme(files?: readonly string[]): Linter.Config;",
+      "spacingRules": "export declare const spacingRules: readonly Readonly<Record<string, unknown>>[];",
+      "VIEW_LIMITS": "export declare const VIEW_LIMITS: Readonly<{ complexity: 8; maxLinesPerFunction: 80; }>;",
       "workspaceConfig": "export declare function workspaceConfig(options?: WorkspaceConfigOptions): Linter.Config[];",
-      "WorkspaceConfigOptions": "export type WorkspaceConfigOptions = Readonly<{ depConstraints?: readonly DepConstraint[]; themeFiles?: readonly string[]; globalStyleEntries?: readonly string[]; ignores?: readonly string[]; translators?: readonly string[]; allowedText?: readonly string[]; allowedPhysical?: readonly PhysicalAllowance[]; }>;"
+      "WorkspaceConfigOptions": "export type WorkspaceConfigOptions = Readonly<{ depConstraints?: readonly DepConstraint[]; themeFiles?: readonly string[]; appThemeFiles?: readonly string[]; viewFiles?: readonly string[]; globalStyleEntries?: readonly string[]; ignores?: readonly string[]; translators?: readonly string[]; allowedText?: readonly string[]; allowedPhysical?: readonly PhysicalAllowance[]; }>;"
     },
     "./prettier": {
       "default": "declare const config: { readonly printWidth: 100; readonly singleQuote: true; readonly trailingComma: \"all\"; readonly bracketSpacing: true; readonly endOfLine: \"lf\"; };"

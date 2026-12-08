@@ -1,0 +1,22 @@
+// The public entry of the product shell. Apps import only from here and from `@__SCOPE__/shell/config`.
+export { ProductDocument, type ProductDocumentProps } from '#src/document/product-document';
+export { createQueryClient } from '#src/document/providers';
+export {
+  readPreferences,
+  changePreference,
+  modes,
+  type Preferences,
+  type PreferenceKey,
+  type ProductLocale,
+} from '#src/preferences/model/preferences';
+export { browserPreferences } from '#src/preferences/utils/browser-preferences';
+export {
+  brands,
+  brandCookie,
+  localeRegistry,
+  preferenceCookie,
+  preferenceCookieDomain,
+  validBrand,
+  visitorLocale,
+  type Brand,
+} from '#src/config/app';

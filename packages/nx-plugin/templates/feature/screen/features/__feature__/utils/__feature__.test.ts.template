@@ -1,9 +1,20 @@
-import { test } from 'node:test';
-import assert from 'node:assert/strict';
-import { is__Feature__Busy } from './__feature__';
+import { expect, test } from 'vitest';
+
+import {
+  is__Feature__Busy,
+  status__Feature__Message,
+} from '@/features/__feature__/utils/__feature__';
 
 test('only a running workflow is busy', () => {
-  assert.equal(is__Feature__Busy('running'), true);
+  expect(is__Feature__Busy('running')).toBe(true);
   for (const status of ['idle', 'done', 'failed'] as const)
-    assert.equal(is__Feature__Busy(status), false);
+    expect(is__Feature__Busy(status)).toBe(false);
+});
+
+test('the status line names an unbound feature first, then the outcome', () => {
+  expect(status__Feature__Message('done', false)).toBe('unbound');
+  expect(status__Feature__Message('done', true)).toBe('done');
+  expect(status__Feature__Message('failed', true)).toBe('failed');
+  expect(status__Feature__Message('idle', true)).toBeUndefined();
+  expect(status__Feature__Message('running', true)).toBeUndefined();
 });

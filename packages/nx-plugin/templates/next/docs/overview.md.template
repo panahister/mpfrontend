@@ -5,41 +5,59 @@ describe the structure that `mpfrontend create app` wrote.
 
 ## Routes
 
-- `/` opens the catalog list (`src/app/page.tsx`).
-- `/catalog` is the catalog list screen; its page, size and search are URL state, read the same way on the
-  server for the first render and in the browser, so the screen can be linked and refreshed and back and
-  forward move through it (`src/app/catalog/page.tsx`). The browser reads further pages through the app's
-  own route `/api/catalog` (`src/app/api/catalog/route.ts`), under the access scope.
-- `/catalog/[position]` is the detail screen of one item, a child route of the list
-  (`src/app/catalog/[position]/page.tsx`).
-- `/components` shows the framework components (`src/app/components/page.tsx`).
+- `/` is the home screen (`src/app/page.tsx`). Add screens with `mpfrontend create feature` and
+  `create route`, and forms and tables with `ftg generate form|table`; add each route to the navigation in
+  `src/config/navigation.ts`.
+- `/api/core/...` relays the calls of the ftg forms and tables to the BFF (`src/app/api/core/[...path]/route.ts`).
 - `/api/access` answers the access snapshot of the visitor again when the window regains focus
-  (`src/app/api/access/route.ts`); `src/config/access.ts` defines it, and `src/app/providers.tsx` holds the app's
-  query client, its URL state adapter and its access provider.
+  (`src/app/api/access/route.ts`); `src/config/access.ts` defines it. The query client, the URL state adapter and
+  the access provider are the product shell's.
 - `/api/transfer/...` relays the BFF's streamed routes for uploads and downloads
   (`src/app/api/transfer/[...path]/route.ts`); see [api-contracts.md](api-contracts.md).
 
 ## Layout
 
+- `src/app/layout.tsx` renders `<ProductDocument>` of the workspace's shell package (`packages/shell`): the
+  `<html>` and `<body>`, the providers, the frame, the header and the preference controls are the same in every
+  app. The app passes its preferences, its navigation items and its access snapshot; `global-error.tsx` renders
+  the same document.
 - `src/app/` holds thin routes, the root layout and route handlers only.
 - `src/features/<feature>/` holds one user workflow: `ui/`, `model/`, `hooks/`, `api/`, `utils/` and its
   `index.ts` public entry. Code outside a feature imports only that `index.ts`; lint refuses a deeper
   import.
 - `src/entities/<entity>/` holds the types and rules that the features of one entity share.
-- `src/api/generated/` holds generated contracts; `src/api/server/` holds the hand-written server
-  boundary beside them.
-- `src/config/` holds validated configuration; `src/theme/` holds the theme registry.
+- `src/ftg/` holds the ftg wiring only: the UI kit binding (`ftg.ui.ts`, over `@mpfrontend/ui/ftg`), the API
+  conventions, the registry, the label catalogs and the provider. Forms and tables are features; their models are
+  entities. `ftg.config.ts` says where each goes.
+- `src/api/server/` holds the hand-written server boundary.
+- `src/config/` holds validated configuration; locales, the preference cookie and brands are re-exported from the
+  shell. `src/theme/` only imports the product theme of the shell: lint refuses a token value here.
+
+## Code in a component
+
+A component renders props and emits events. Logic that can leave it does: plain logic (parsing, validation,
+calculation, formatting, mapping data for display, building URLs) goes to a function in `utils/` (or `model/`
+when it is a domain rule), and logic that needs React (state, effects, data fetching, URL state, subscriptions,
+an event handler with more than one step) goes to a custom hook in `hooks/`. Lint limits the complexity and the
+length of every function in a `ui/` folder.
+
+## Tests
+
+Tests run with Vitest and Testing Library in a DOM (`nx run __APP_NAME__:test`); ftg writes its form and table
+tests the same way. A unit test sits beside the file it tests. A test of a server boundary starts with
+`// @vitest-environment node`.
 
 ## Languages
 
-The app starts with English only (`en`, left to right, the default), and its `lang` and `dir` follow the
-locale registry in `src/config/app.ts`. To add a locale in this repository:
+The product starts with English only (`en`, left to right, the default), and its `lang` and `dir` follow the
+locale registry of the shell (`packages/shell/src/config/app.ts`), shared by every app. To add a locale:
 
 1. Register it with its direction, `'<code>': { direction: 'ltr' }` or `'<code>': { direction: 'rtl' }`, and
    a `numberingSystem` when its digits differ from the default.
-2. Add `messages/<code>.ts` next to `messages/en.ts` in every catalog set, typed
+2. Add `messages/<code>.ts` next to `messages/en.ts` in every catalog set of every app and of the shell, typed
    `Translation<typeof base>`, and list it in the `translations` of that set.
-3. Run the `catalog-check` target: it names every set that lacks the catalog or a key.
+3. Add `src/ftg/labels/<code>.json` and list the locale in `ftg.config.ts` and in `src/ftg/ftg-provider.tsx`.
+4. Run the `catalog-check` target of each app and of the shell: it names every set that lacks the catalog or a key.
 
 To use another locale instead of English, register only that locale and make it `defaultLocale`, rename
 every `messages/en.ts` to `messages/<code>.ts` with the text of that locale, and set the base import and

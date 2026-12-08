@@ -23,7 +23,7 @@
       "executor": "nx:run-commands",
       "cache": false,
       "options": {
-        "command": "pnpm exec prettier --write __DIRECTORY__"
+        "command": "pnpm exec prettier --write __DIRECTORY__ && pnpm exec eslint --fix __DIRECTORY__"
       }
     },
     "format:check": {

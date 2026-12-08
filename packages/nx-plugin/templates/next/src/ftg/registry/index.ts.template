@@ -1,0 +1,10 @@
+import type { DataSource, WidgetComponent } from 'ftg/form';
+
+// Project extensions, referenced from schemas by name. They are passed to <FtgProvider> in ftg-provider.tsx; list the
+// names under `registry` in ftg.config.ts so `ftg validate` can check references.
+
+/** Custom inputs: `widget: "my-widget"` in a form. */
+export const widgets: Record<string, WidgetComponent> = {};
+
+/** Option loaders: `dataSource: "country.options"` in a form. */
+export const dataSources: Record<string, DataSource> = {};

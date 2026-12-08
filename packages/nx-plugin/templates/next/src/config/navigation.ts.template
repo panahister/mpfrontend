@@ -1,0 +1,25 @@
+import type { NavigationItem } from '@mpfrontend/app-layout';
+
+import { appMessages } from '@/i18n';
+
+export type NavigationOptions = Readonly<{
+  /** Whether the API documentation answers in this deployment (`apiDocsEnabled()` on the server). */
+  apiDocs?: boolean;
+}>;
+
+/**
+ * The items this app may show in the product header, in the visitor's language. The app owns what its navigation
+ * lists; the shell owns how it looks. Add an item when you add a route. An item whose route can be switched off is
+ * listed only when it is on.
+ */
+export function appNavigation(
+  locale: string,
+  { apiDocs = false }: NavigationOptions = {},
+): readonly NavigationItem[] {
+  const t = appMessages.translator(locale);
+
+  return [
+    { href: '/', label: t('home') },
+    ...(apiDocs ? [{ href: '/api/docs', label: t('docs') }] : []),
+  ];
+}

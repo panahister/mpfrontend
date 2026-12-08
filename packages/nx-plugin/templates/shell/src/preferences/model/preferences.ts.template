@@ -1,0 +1,43 @@
+import { validMode, type Mode } from '@mpfrontend/tokens';
+
+import {
+  brandCookie,
+  localeRegistry,
+  preferenceCookie,
+  validBrand,
+  type Brand,
+} from '#src/config/app';
+
+export type ProductLocale = (typeof localeRegistry.locales)[number];
+/** The presentation preferences of a visitor. They change presentation only, never authority. */
+export type Preferences = Readonly<{ locale: ProductLocale; brand: Brand; mode: Mode }>;
+export type PreferenceKey = keyof Preferences;
+export const modes = ['light', 'dark', 'system'] as const;
+
+/**
+ * Reads the shared preference cookie (language and theme) and the brand cookie by name. Every value is validated; an
+ * unknown or missing value is the default, and an invalid cookie is ignored. The reader is passed in, so this works
+ * with `cookies()` on the server and with `document.cookie` in the browser.
+ */
+export function readPreferences(cookie: (name: string) => string | undefined): Preferences {
+  const shared = preferenceCookie.parse(cookie(preferenceCookie.name));
+
+  return {
+    locale: localeRegistry.locale(shared.lang),
+    brand: validBrand(cookie(brandCookie)),
+    mode: validMode(shared.theme),
+  };
+}
+
+/** The preferences after one change: the changed value is validated like a cookie value. */
+export function changePreference(
+  current: Preferences,
+  key: PreferenceKey,
+  value: string,
+): Preferences {
+  return {
+    locale: key === 'locale' ? localeRegistry.locale(value) : current.locale,
+    brand: key === 'brand' ? validBrand(value) : current.brand,
+    mode: key === 'mode' ? validMode(value) : current.mode,
+  };
+}

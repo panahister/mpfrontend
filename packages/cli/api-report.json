@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "package": "@mpfrontend/cli",
+  "version": "2.0.0",
+  "entries": {
+    ".": {
+      "COMMANDS": "export declare const COMMANDS: readonly [ \"init\", \"create\", \"design\", \"skills\", \"catalog\" ];",
+      "InputError": "export declare class InputError extends Error { readonly exitCode: number; constructor(message: string, exitCode?: number); }"
+    }
+  }
+}

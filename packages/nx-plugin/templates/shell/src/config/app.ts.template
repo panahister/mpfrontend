@@ -1,0 +1,43 @@
+import { createLocaleRegistry, createPreferenceCookie } from '@mpfrontend/i18n';
+import { validBrand as validateBrand } from '@mpfrontend/tokens';
+
+// The product configuration every app shares. This file imports packages only, never a relative path: the catalog
+// check and the apps load it on its own, as `@__SCOPE__/shell/config`.
+
+/**
+ * The locales of the product; direction comes from here. The default is the first-visit locale. MP Frontend ships
+ * English only: add each locale with its direction, for example `'<code>': { direction: 'rtl' }`, and a
+ * `messages/<code>.ts` catalog to every catalog set (the catalog check lists the missing ones).
+ */
+export const localeRegistry = createLocaleRegistry({
+  locales: { en: { direction: 'ltr' } },
+  defaultLocale: 'en',
+});
+
+/**
+ * The preference cookie shared with the identity provider's pages: language and theme only, allowlisted values,
+ * never identity or authority. Set `preferenceCookieDomain` to the common parent domain to share it.
+ */
+export const preferenceCookie = createPreferenceCookie({
+  name: 'mp_preferences',
+  locales: localeRegistry.locales,
+  themes: ['light', 'dark', 'system'],
+});
+export const preferenceCookieDomain: string | undefined = undefined;
+
+/**
+ * The approved brands of the product. A white-label app is a named brand here, with its token values in
+ * `src/theme/theme.css`; an app never sets token values itself.
+ */
+export const brands = ['neutral'] as const;
+export type Brand = (typeof brands)[number];
+export function validBrand(value: unknown): Brand {
+  return validateBrand(value, brands, 'neutral');
+}
+/** The brand choice of a visitor; brands are not part of the shared preference cookie. */
+export const brandCookie = '__WORKSPACE___brand';
+
+/** The visitor's language from the preference cookie's raw value, or the registry default. */
+export function visitorLocale(cookieValue: string | undefined) {
+  return localeRegistry.locale(preferenceCookie.parse(cookieValue).lang);
+}

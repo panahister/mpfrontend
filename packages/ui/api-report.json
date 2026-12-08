@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "package": "@mpfrontend/ui",
-  "version": "1.2.0",
+  "version": "2.0.0",
   "entries": {
     "./styles.css": {
       "file": "./src/styles.css"
@@ -37,6 +37,49 @@
       "TreeNode": "export type TreeNode<T = unknown> = Readonly<{ id: string; label: string; children?: readonly TreeNode<T>[]; data?: T; }>;",
       "TreeProps": "export type TreeProps<T, S extends string> = { label: string; nodes: readonly TreeNode<T>[]; expanded: ReadonlySet<string>; onExpandedChange: (next: ReadonlySet<string>) => void; states?: Readonly<Record<string, S | undefined>>; stateLabels?: Readonly<Record<S, string>>; onActivate?: (node: TreeNode<T>) => void; columns?: readonly TreeColumn<T>[]; labelHeader?: ReactNode; rowHeight?: number; height?: number; direction?: 'ltr' | 'rtl'; };",
       "TreeRow": "export type TreeRow<T = unknown> = Readonly<{ node: TreeNode<T>; level: number; setSize: number; position: number; parentId?: string; expandable: boolean; expanded: boolean; }>;"
+    },
+    "./ftg": {
+      "Badge": "export declare function Badge({ variant, className, children }: { variant?: 'default' | 'secondary' | 'destructive' | 'outline'; className?: string; children?: ReactNode; }): import(\"react\").JSX.Element;",
+      "Button": "export declare function Button({ variant, size, type, className, children, ...props }: FtgKitButtonProps): import(\"react\").JSX.Element;",
+      "Checkbox": "export declare function Checkbox({ checked, onCheckedChange, ...props }: { id?: string; checked?: boolean | 'indeterminate'; onCheckedChange?: (checked: boolean | 'indeterminate') => void; disabled?: boolean; 'aria-label'?: string; }): import(\"react\").JSX.Element;",
+      "Dialog": "export declare function Dialog({ open, onOpenChange, children }: { open?: boolean; onOpenChange?: (open: boolean) => void; children?: ReactNode; }): import(\"react\").JSX.Element;",
+      "DialogContent": "export declare function DialogContent({ className, children }: { className?: string; children?: ReactNode; }): import(\"react\").JSX.Element | null;",
+      "DialogDescription": "export declare function DialogDescription({ children }: { children?: ReactNode; }): import(\"react\").JSX.Element;",
+      "DialogFooter": "export declare function DialogFooter({ children }: { children?: ReactNode; }): import(\"react\").JSX.Element;",
+      "DialogHeader": "export declare function DialogHeader({ children }: { children?: ReactNode; }): import(\"react\").JSX.Element;",
+      "DialogTitle": "export declare function DialogTitle({ children }: { children?: ReactNode; }): import(\"react\").JSX.Element;",
+      "DropdownMenu": "export declare function DropdownMenu({ children }: { children?: ReactNode; }): import(\"react\").JSX.Element;",
+      "DropdownMenuCheckboxItem": "export declare function DropdownMenuCheckboxItem({ checked, onCheckedChange, onSelect, disabled, children, }: { checked?: boolean; onCheckedChange?: (checked: boolean) => void; onSelect?: (event: Event) => void; disabled?: boolean; children?: ReactNode; }): import(\"react\").JSX.Element;",
+      "DropdownMenuContent": "export declare function DropdownMenuContent({ align, className, children }: { align?: 'start' | 'center' | 'end'; className?: string; children?: ReactNode; }): import(\"react\").JSX.Element | null;",
+      "DropdownMenuItem": "export declare function DropdownMenuItem({ onSelect, disabled, variant, children }: { onSelect?: (event: Event) => void; disabled?: boolean; variant?: 'default' | 'destructive'; children?: ReactNode; }): import(\"react\").JSX.Element;",
+      "DropdownMenuLabel": "export declare function DropdownMenuLabel({ children }: { children?: ReactNode; }): import(\"react\").JSX.Element;",
+      "DropdownMenuSeparator": "export declare function DropdownMenuSeparator(props: Record<string, never>): import(\"react\").JSX.Element;",
+      "DropdownMenuTrigger": "export declare function DropdownMenuTrigger({ children }: { asChild?: boolean; children?: ReactNode; }): ReactElement<{ onClick?: () => void; 'aria-expanded'?: boolean; 'aria-haspopup'?: string; 'aria-controls'?: string; }, string | import(\"react\").JSXElementConstructor<any>> | null;",
+      "FtgKitButtonProps": "export type FtgKitButtonProps = { type?: 'button' | 'submit' | 'reset'; variant?: 'default' | 'outline' | 'ghost' | 'secondary' | 'destructive' | 'link'; size?: 'default' | 'sm' | 'lg' | 'icon'; disabled?: boolean; className?: string; title?: string; 'aria-label'?: string; onClick?: () => void; children?: ReactNode; };",
+      "FtgKitInputProps": "export type FtgKitInputProps = Common & { type?: string; name?: string; value?: string | number; placeholder?: string; inputMode?: 'text' | 'numeric' | 'decimal' | 'tel' | 'email' | 'url'; autoComplete?: string; dir?: 'ltr' | 'rtl' | 'auto'; maxLength?: number; min?: string | number; max?: string | number; role?: 'combobox'; 'aria-expanded'?: boolean; 'aria-controls'?: string; 'aria-autocomplete'?: 'list'; onChange?: (event: ChangeEvent<HTMLInputElement>) => void; onBlur?: (event: FocusEvent<HTMLInputElement>) => void; onFocus?: (event: FocusEvent<HTMLInputElement>) => void; onKeyDown?: (event: KeyboardEvent<HTMLInputElement>) => void; onPaste?: (event: ClipboardEvent<HTMLInputElement>) => void; };",
+      "FtgKitTextareaProps": "export type FtgKitTextareaProps = Common & { name?: string; value?: string; placeholder?: string; rows?: number; onChange?: (event: ChangeEvent<HTMLTextAreaElement>) => void; onBlur?: (event: FocusEvent<HTMLTextAreaElement>) => void; };",
+      "Input": "export declare function Input({ className, ...props }: FtgKitInputProps): import(\"react\").JSX.Element;",
+      "Label": "export declare function Label({ className, ...props }: { htmlFor?: string; className?: string; children?: ReactNode; }): import(\"react\").JSX.Element;",
+      "RadioGroup": "export declare function RadioGroup({ value, onValueChange, children, className, disabled, ...props }: Common & { value?: string; onValueChange?: (value: string) => void; children?: ReactNode; }): import(\"react\").JSX.Element;",
+      "RadioGroupItem": "export declare function RadioGroupItem({ value, id }: { value: string; id?: string; }): import(\"react\").JSX.Element;",
+      "Select": "export declare function Select({ value, onValueChange, disabled, children }: { value?: string; onValueChange?: (value: string) => void; disabled?: boolean; children?: ReactNode; }): import(\"react\").JSX.Element;",
+      "SelectContent": "export declare function SelectContent({ children }: { children?: ReactNode; }): import(\"react\").JSX.Element;",
+      "SelectItem": "export declare function SelectItem({ value, disabled, children }: { value: string; disabled?: boolean; children?: ReactNode; }): null;",
+      "SelectTrigger": "export declare function SelectTrigger({ children, className, disabled, ...props }: Common & { children?: ReactNode; }): import(\"react\").JSX.Element;",
+      "SelectValue": "export declare function SelectValue(props: { placeholder?: string; children?: ReactNode; }): null;",
+      "Skeleton": "export declare function Skeleton({ className }: { className?: string; }): import(\"react\").JSX.Element;",
+      "Switch": "export declare function Switch({ checked, onCheckedChange, className, ...props }: Common & { checked?: boolean; onCheckedChange?: (checked: boolean) => void; }): import(\"react\").JSX.Element;",
+      "Table": "export declare function Table({ className, ...props }: Cell): import(\"react\").JSX.Element;",
+      "TableBody": "export declare function TableBody(props: Cell): import(\"react\").JSX.Element;",
+      "TableCell": "export declare function TableCell({ className, ...props }: Cell & { colSpan?: number; }): import(\"react\").JSX.Element;",
+      "TableHead": "export declare function TableHead({ className, ...props }: Cell & { 'aria-sort'?: 'ascending' | 'descending' | 'none'; colSpan?: number; }): import(\"react\").JSX.Element;",
+      "TableHeader": "export declare function TableHeader(props: Cell): import(\"react\").JSX.Element;",
+      "TableRow": "export declare function TableRow({ className, ...props }: Cell & { 'data-state'?: string; }): import(\"react\").JSX.Element;",
+      "Tabs": "export declare function Tabs({ value, onValueChange, className, children }: { value?: string; onValueChange?: (value: string) => void; className?: string; children?: ReactNode; }): import(\"react\").JSX.Element;",
+      "TabsContent": "export declare function TabsContent({ value, className, children }: { value: string; className?: string; children?: ReactNode; }): import(\"react\").JSX.Element | null;",
+      "TabsList": "export declare function TabsList({ className, children }: { className?: string; children?: ReactNode; }): import(\"react\").JSX.Element;",
+      "TabsTrigger": "export declare function TabsTrigger({ value, className, children }: { value: string; className?: string; children?: ReactNode; }): import(\"react\").JSX.Element;",
+      "Textarea": "export declare function Textarea({ className, ...props }: FtgKitTextareaProps): import(\"react\").JSX.Element;"
     }
   }
 }

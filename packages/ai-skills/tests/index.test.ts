@@ -13,7 +13,7 @@ test('approved catalog exposes all eighteen finite workflows',()=>{
 });
 test('newly completed workflows contain executable boundaries, named packages and refusal rules',async()=>{
   const requirements={
-    'implement-feature':['@mpfrontend/access-core','generated-check','never invent'],
+    'implement-feature':['@mpfrontend/access-core','ftg-validate','never invent'],
     'integrate-auth':['@mpfrontend/security-bff','PKCE','Do not create or mutate Keycloak'],
     'apply-access':['AuthorityFence','stale-token','identity-administration writes'],
     'integrate-realtime':['@mpfrontend/realtime-core','onSnapshot','broker topics'],

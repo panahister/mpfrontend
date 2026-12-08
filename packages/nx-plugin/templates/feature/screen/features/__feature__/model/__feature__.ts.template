@@ -8,5 +8,6 @@ export function next__Feature__Status(
 ): __Feature__Status {
   if (event === 'start') return status === 'running' ? status : 'running';
   if (status !== 'running') return status;
+
   return event === 'succeed' ? 'done' : 'failed';
 }

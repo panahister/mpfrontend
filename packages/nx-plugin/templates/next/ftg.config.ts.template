@@ -1,0 +1,21 @@
+import { defineConfig } from 'ftg';
+
+// The ftg configuration of this app (FTG-CLI). Forms and tables go into the feature that owns them and models into
+// their entity (`paths`). `root` holds only domain-neutral wiring: the UI kit, API conventions, the registry.
+// The kit is MP Frontend's own (`@mpfrontend/ui/ftg`), so ftg never runs the shadcn CLI here. ftg's label catalogs
+// live in `src/ftg/labels`, apart from the app's message catalogs, which the catalog check reads.
+export default defineConfig({
+  root: 'src/ftg',
+  paths: { feature: 'src/features/{feature}', entity: 'src/entities/{entity}' },
+  messages: 'src/ftg/labels',
+  locales: ['en'],
+  defaultLocale: 'en',
+  apis: { core: { conventions: 'src/ftg/apis/core/conventions.ts' } },
+  defaultApi: 'core',
+  ui: { kit: 'custom', importPath: '@mpfrontend/ui/ftg' },
+  // Lint lets code outside an entity import only its index.ts; generated forms and tables do the same.
+  entityImports: 'entry',
+  // Lint forbids relative imports: every import ftg writes between the app's files uses the `@/` alias.
+  importStyle: 'alias',
+  registry: { widgets: [], dataSources: [], transforms: [] },
+});

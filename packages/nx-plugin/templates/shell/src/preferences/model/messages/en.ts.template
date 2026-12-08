@@ -1,0 +1,13 @@
+import { defineMessages } from '@mpfrontend/i18n';
+
+export default defineMessages({
+  preferences: 'Preferences',
+  language: 'Language',
+  brand: 'Brand',
+  mode: 'Appearance',
+  light: 'Light',
+  dark: 'Dark',
+  system: 'System',
+  // The name of each brand in `src/config/app.ts`, shown when the product approves more than one.
+  neutral: 'Neutral',
+});

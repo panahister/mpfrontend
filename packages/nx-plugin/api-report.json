@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "package": "@mpfrontend/nx-plugin",
-  "version": "1.2.0",
+  "version": "2.0.0",
   "entries": {
     "./generators.json": {
       "file": "./generators.json"
@@ -10,28 +10,35 @@
       "file": "./package.json"
     },
     ".": {
-      "applicationFiles": "export declare function applicationFiles(name: string): Promise<Record<string, string>>;",
+      "applicationFiles": "export declare function applicationFiles(name: string, shell: string): Promise<Record<string, string>>;",
       "ApplicationOptions": "export type ApplicationOptions = { name: string; directory: string; dryRun?: boolean; formatter?: Formatter; };",
       "createApplication": "export declare function createApplication(options: ApplicationOptions): Promise<{ ok: boolean; name: string; files: string[]; dryRun: boolean; formatted: boolean; }>;",
       "createFeature": "export declare function createFeature(request: FeatureRequest & CreateOptions): Promise<{ dryRun: boolean; formatted: boolean; untranslated?: string[]; files: string[]; kept: string[]; ok: boolean; kind: FeatureKind; name: string; }>;",
       "CreateOptions": "export type CreateOptions = Readonly<{ dryRun?: boolean; root?: string; formatter?: Formatter; }>;",
       "createPackage": "export declare function createPackage(request: PackageRequest & CreateOptions): Promise<{ dryRun: boolean; formatted: boolean; untranslated?: string[]; files: string[]; kept: string[]; ok: boolean; name: string; }>;",
       "createRoute": "export declare function createRoute(request: RouteRequest & CreateOptions): Promise<{ dryRun: boolean; formatted: boolean; untranslated?: string[]; files: string[]; kept: string[]; ok: boolean; path: string; }>;",
+      "createShell": "export declare function createShell(options?: ShellOptions): Promise<{ ok: boolean; directory: string; files: string[]; dryRun: boolean; formatted: boolean; }>;",
       "createWorkspace": "export declare function createWorkspace(options: WorkspaceOptions): Promise<{ ok: boolean; name: string; directory: string; files: string[]; dryRun: boolean; runtimeProfile: string; designSource: DesignSource; }>;",
       "DesignSource": "export type DesignSource = 'none' | 'existing';",
-      "featureFiles": "export declare function featureFiles(name: string, options?: { resource?: string; operationId?: string; generatedOutput?: string; locales?: AppLocales; }): Promise<Record<string, string>>;",
-      "FeatureKind": "export type FeatureKind = 'screen' | 'list';",
-      "FeatureRequest": "export type FeatureRequest = Readonly<{ app: string; name: string; resource?: string; }>;",
+      "featureFiles": "export declare function featureFiles(name: string, options?: { locales?: AppLocales; }): Promise<Record<string, string>>;",
+      "FeatureKind": "export type FeatureKind = 'screen';",
+      "FeatureRequest": "export type FeatureRequest = Readonly<{ app: string; name: string; }>;",
       "Formatter": "export type Formatter = (path: string, content: string) => Promise<string>;",
+      "FTG_BUILD_APPROVAL": "export declare const FTG_BUILD_APPROVAL = \"ftg@git+https://github.com/sina-developer/FTG-CLI.git#169cc6d2badba92a36e84ee8e1faeba84879d991\";",
+      "FTG_PACKAGE": "export declare const FTG_PACKAGE = \"github:sina-developer/FTG-CLI#v0.17.0\";",
       "packageFiles": "export declare function packageFiles(name: string, scope: string, directory: string, runtime?: PackageRuntime): Promise<Record<string, string>>;",
       "PackageRequest": "export type PackageRequest = Readonly<{ name: string; directory?: string; runtime?: PackageRuntime; }>;",
       "PackageRuntime": "export type PackageRuntime = 'universal' | 'client' | 'server';",
       "Plan": "export type Plan = Readonly<{ files: Record<string, string>; kept: string[]; untranslated?: string[]; }>;",
       "routeFiles": "export declare function routeFiles(path: string, feature: string, screen: string): Record<string, string>;",
       "RouteRequest": "export type RouteRequest = Readonly<{ app: string; path: string; feature: string; screen?: string; }>;",
+      "SHELL_DIRECTORY": "export declare const SHELL_DIRECTORY = \"packages/shell\";",
+      "shellFiles": "export declare function shellFiles(scope: string, workspaceName: string): Promise<Record<string, string>>;",
+      "ShellOptions": "export type ShellOptions = Readonly<{ dryRun?: boolean; root?: string; formatter?: Formatter; }>;",
       "workspaceFiles": "export declare function workspaceFiles(name: string, designSource?: DesignSource): Record<string, string>;",
       "WorkspaceOptions": "export type WorkspaceOptions = { name: string; directory: string; designSource?: DesignSource; dryRun?: boolean; };",
-      "WorkspaceReader": "export type WorkspaceReader = Readonly<{ exists: (path: string) => Promise<boolean>; read: (path: string) => Promise<string | undefined>; }>;"
+      "WorkspaceReader": "export type WorkspaceReader = Readonly<{ exists: (path: string) => Promise<boolean>; read: (path: string) => Promise<string | undefined>; }>;",
+      "workspaceScope": "export declare function workspaceScope(name: string): string;"
     }
   }
 }

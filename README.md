@@ -11,7 +11,7 @@ product ownership, or human review to generators or AI agents.
 [![License](https://img.shields.io/badge/license-Apache--2.0-4f46e5.svg)](LICENSE)
 [![Node.js](https://img.shields.io/badge/Node.js-24.19.0-0891b2.svg)](.node-version)
 [![pnpm](https://img.shields.io/badge/pnpm-11.25.0-0f766e.svg)](package.json)
-[![Version](https://img.shields.io/badge/version-1.2.0-7c3aed.svg)](#versioning)
+[![Version](https://img.shields.io/badge/version-2.0.0-7c3aed.svg)](#versioning)
 
 [Start here](#choose-your-starting-point) ·
 [Conventions](docs/FRONTEND-CONVENTIONS.md) ·
@@ -33,10 +33,12 @@ product ownership, or human review to generators or AI agents.
 </picture>
 
 > [!IMPORTANT]
-> **MP Frontend 1.2.0** is the current version of the first stable major version: from 1.0.0 on, only a major version breaks the public API
-> ([Versioning](#versioning)). Its sixteen packages share one version and are released to the public npm registry under
+> **MP Frontend 2.0.0** is the current version and the second major version: only a major version breaks the public API
+> ([Versioning](#versioning)). Its fifteen packages share one version and are released to the public npm registry under
 > `@mpfrontend` by a release workflow, with npm provenance; every build compares the API with the last published
-> archives. Start a product with the [Quick start](#quick-start-a-new-product-workspace). The
+> archives. Forms, tables and their permissions come from `ftg` ([FTG-CLI](https://github.com/sina-developer/FTG-CLI)),
+> a public git dependency of every generated workspace. Start a product with the
+> [Quick start](#quick-start-a-new-product-workspace); a 1.x workspace follows [Upgrading from 1.x](#upgrading-from-1x). The
 > [Tiffin reference](https://github.com/panahister/mpfrontend-tiffin-reference) still uses its own vendored,
 > hash-checked development cohort until it moves to a published 1.x version. See [Maturity and scope](#maturity-and-scope) for what a
 > product still owns before production.
@@ -50,8 +52,8 @@ deployment policy in the consumer repository.
 
 The foundation has three responsibilities:
 
-1. **Deterministic tooling** — scaffold workspaces, normalize selected OpenAPI profiles, generate finite
-   models and validators, attach an optional consumer-owned design contract, and detect drift.
+1. **Deterministic tooling** — scaffold workspaces with one product shell, wire `ftg` (FTG-CLI) for forms and
+   tables generated from OpenAPI, attach an optional consumer-owned design contract, and detect drift.
 2. **Reusable runtime boundaries** — provide product-neutral UI primitives, server-side presentation,
    OIDC session handling, access-state fences, internationalization, and realtime recovery mechanics.
 3. **Governed engineering procedures** — install a finite set of repository-scoped Codex and Claude Code
@@ -70,8 +72,9 @@ MP Frontend makes those boundaries explicit:
 
 | Product risk | MP Frontend response |
 |---|---|
-| Backend contracts and UI assumptions diverge | Capture reviewed OpenAPI inputs and generate only supported, finite TypeScript contracts |
+| Backend contracts and UI assumptions diverge | Capture reviewed OpenAPI inputs; generate forms and tables from them with `ftg` and check them with `ftg validate` |
 | A generator overwrites product work | Separate generated ownership from handwritten adapters and refuse unexpected collisions or drift |
+| Two apps of one product drift apart | One shell package owns the document, providers, preferences, locales, brands and theme of every app |
 | Provider tokens or internal URLs reach browser code | Keep OIDC tokens and upstream routing in the Security BFF and presentation server |
 | Client-side roles are mistaken for authorization | Treat UI access rules as presentation only; gateway and domain services remain authoritative |
 | Realtime recovery publishes stale data | Bind tickets, authority revision, replay, snapshots, quotas, and revocation to explicit server contracts |
@@ -90,8 +93,9 @@ MP Frontend makes those boundaries explicit:
 | Your product has no existing design system | Initialize with design source `none`; own tokens and composition in your product repository |
 | Your product already has a Figma file or DLS | Initialize with `existing`; attach a reviewed normalized export without changing or publishing the source file |
 | You want AI assistance | Install the Base or Design procedure profile into the consumer repository; keep the same human review gates |
-| You start a product | Follow the [Quick start](#quick-start-a-new-product-workspace): the CLI of `1.2.0` creates a workspace that pins the cohort from npm and binds the scope in `.npmrc` |
-| You have a workspace created by `0.1.0` | Read [Upgrading from 0.1.0](#upgrading-from-010) |
+| You start a product | Follow the [Quick start](#quick-start-a-new-product-workspace): the CLI of `2.0.0` creates a workspace that pins the cohort from npm and binds the scope in `.npmrc` |
+| You have a workspace created by `1.x` | Read [Upgrading from 1.x](#upgrading-from-1x) |
+| You have a workspace created by `0.1.0` | Read [Upgrading from 0.1.0](#upgrading-from-010), then [Upgrading from 1.x](#upgrading-from-1x) |
 
 For a guided source walkthrough, read [Getting started](docs/GETTING-STARTED.md). For the exact current
 capability and limitation matrix, read [Implementation status](docs/IMPLEMENTATION-STATUS.md).
@@ -102,7 +106,7 @@ You need Node.js 24 and pnpm `11.25.0`. The CLI of a release creates the workspa
 pinned to that exact version and the scope is bound to the public npm registry in `.npmrc`:
 
 ```bash
-pnpm --package=@mpfrontend/ftg-cli@1.2.0 dlx mpfrontend init --name my-product --directory ./my-product --design-source none
+pnpm --package=@mpfrontend/cli@2.0.0 dlx mpfrontend init --name my-product --directory ./my-product --design-source none
 cd my-product
 pnpm install
 pnpm exec mpfrontend create app --name customer --directory apps/customer
@@ -111,20 +115,31 @@ pnpm install
 
 `init` refuses a directory that exists and changes nothing else: it installs nothing, runs no Git command and calls no
 design tool. Use `--design-source existing` when your product already owns an approved Figma file or design system.
-The app's catalog example reads an approved OpenAPI contract that you supply under
-`contracts/openapi/presentation/customer/openapi.json` (the workspace's `contracts/README.md` says how); with it,
-`pnpm check` runs formatting, lint, type checks, tests, builds and the generated-code and catalog checks of every project.
-Until it is there, the catalog's contract test fails on purpose. The workspace's own README lists the next steps
-(features, routes, shared packages, the optional design source and AI procedures), and the [CLI guide](docs/CLI-GUIDE.md)
+`init` also writes the product shell, `packages/shell`: the document, providers, preference controls, locales, brands
+and theme that every app renders. `pnpm check` runs formatting, lint, type checks, tests, builds, `ftg-validate` and the
+catalog check of every project. Forms and tables come from `ftg` (FTG-CLI), which every app pins as
+`github:sina-developer/FTG-CLI#v0.17.0`, a public repository, so `pnpm install` needs no token. Supply your approved OpenAPI contract as the workspace's `contracts/README.md` says, then run
+`ftg generate form` or `ftg generate table` inside an app. The workspace's own README lists the next steps (features,
+routes, shared packages, the optional design source and AI procedures), and the [CLI guide](docs/CLI-GUIDE.md)
 describes every command.
 
 pnpm 11 resolves a version only after it has been published for a day; on the first day of a release it says so and adds
 the version to `minimumReleaseAgeExclude` in its default mode.
 
+## Upgrading from 1.x
+
+2.0.0 removes public API: `@mpfrontend/ftg-cli` is now `@mpfrontend/cli` with the `mpfrontend` binary only,
+`@mpfrontend/ftg-core` is gone (its list protocol is in `@mpfrontend/data-react/shared`), and the former
+`ftg generate --config`, `ftg check`, `ftg.config.json`, `create feature --resource` and the catalog example no longer exist. The
+[2.0.0 release notes](docs/releases/2.0.0.md) give the steps: run `mpfrontend create shell`, move preferences and the
+theme into the shell, replace each app's `layout.tsx`, reduce `globals.css` to imports, switch app tests to Vitest,
+add the `ftg` dependency and replace list features with `ftg generate table`. The `mpfrontend-upgrade-project` AI
+procedure follows the same steps.
+
 ## Upgrading from 0.1.0
 
-Set every `@mpfrontend/*` version of the workspace to `1.2.0`, the current version (they are exact pins in the root
-`package.json` and in each app and package), run `pnpm install`, then `pnpm check`; 1.1.0 and 1.2.0 only add to 1.0.0. The [changelog](CHANGELOG.md), in its 1.0.0 section, lists
+Set every `@mpfrontend/*` version of the workspace to `1.2.0`, the last 1.x version (they are exact pins in the root
+`package.json` and in each app and package), run `pnpm install`, then `pnpm check`; 1.1.0 and 1.2.0 only add to 1.0.0. Then follow [Upgrading from 1.x](#upgrading-from-1x). The [changelog](CHANGELOG.md), in its 1.0.0 section, lists
 every change since `0.1.0`, the behaviour changes first: a streamed answer that a browser would run as a document needs
 an attachment or a sandboxing policy; the server entry of the access bindings refuses to load where a `document` exists;
 server data seeds only the scope it was read in; the URL state keeps its sort and filters under a closed or expired
@@ -225,14 +240,15 @@ flowchart LR
 
   subgraph Tooling[Deterministic tooling]
     CLI[MP Frontend CLI]
-    FTG[FTG normalization]
+    FTG[ftg: forms, tables, permissions]
     PLAN[Owned generation plan]
     VERIFY[Drift and evidence gates]
-    CLI --> FTG --> PLAN --> VERIFY
+    CLI --> PLAN --> VERIFY
+    FTG --> VERIFY
   end
 
   subgraph Consumer[Consumer-owned product repository]
-    GENERATED[Generated models and validators]
+    GENERATED[Generated forms and tables]
     AUTHORED[Handwritten features and adapters]
     APP[React or Next.js application]
     PRESENTATION[Presentation server]
@@ -248,10 +264,11 @@ flowchart LR
   SERVICES --> EVENTS[Realtime source]
   EVENTS --> PRESENTATION
 
-  API --> CLI
+  API --> FTG
   DESIGN --> CLI
   INTENT --> CLI
   PLAN --> GENERATED
+  FTG --> GENERATED
 ```
 
 ### Architectural invariants
@@ -262,7 +279,8 @@ flowchart LR
   an API request.
 - **Tokens stay out of browser JavaScript.** The BFF retains provider credentials and exposes only an
   opaque, origin-bound application session.
-- **Generation is finite.** Unsupported contract shapes fail explicitly instead of being approximated.
+- **Generation is checked.** `ftg validate` checks generated forms and tables against the contract, and a generated
+  workspace fails `pnpm check` when they drift.
 - **Authored code is not generator output.** Owned generated paths, manifests, locks, and hashes protect
   handwritten files from accidental replacement.
 - **Design integration is local and consumer-controlled.** MP Frontend does not call Figma, scrape a file,
@@ -298,10 +316,10 @@ flowchart LR
 
 | Foundation/tooling may own | Consumer product must own |
 |---|---|
-| Normalized contract metadata | Business language and domain decisions |
-| TypeScript request/read models | Feature composition and interaction design |
-| Standalone runtime validators | Product routes and workflow orchestration |
-| Selected presentation readers and mutation adapters | Brand tokens, assets, fonts, icons, and visual acceptance |
+| Forms, tables, their tests and permissions generated by `ftg` | Business language and domain decisions |
+| The product shell and app skeleton written by the generators | Feature composition and interaction design |
+| The FTG kit of `@mpfrontend/ui` that ftg draws with | Product routes and workflow orchestration |
+| The relay route and request wiring of the app template | Brand tokens, assets, fonts, icons, and visual acceptance |
 | Generated token CSS and component metadata for an accepted design plan | React component adapters and component behavior tests |
 | Manifests, hashes, plans, and ownership receipts | Deployment topology, secrets, observability, and production acceptance |
 
@@ -312,9 +330,9 @@ reviewable contract surface so product engineers can implement the behavior that
 
 | Capability | What exists today | Boundary |
 |---|---|---|
-| Workspace scaffolding | New pnpm/Nx workspace, application, feature, route, and shared-package generators with explicit design-source mode; see the [CLI guide](docs/CLI-GUIDE.md) | Refuses existing or symlink destinations; does not install dependencies, initialize Git, or deploy |
-| Workspace quality profile | Shared formatter, lint and TypeScript configuration; module boundaries, raw-colour and hand-written-CSS rules; a workspace `check` and a CI-neutral gate | Rules cover literals and stylesheets, not colours computed at run time |
-| OpenAPI integration | Selected OpenAPI 3.1 reads and mutations, types, field metadata, standalone validators, and presentation adapters | Finite profiles only; unsupported ambiguity fails |
+| Workspace scaffolding | New pnpm/Nx workspace with a product shell package; application, feature, route, shell and shared-package generators with explicit design-source mode; see the [CLI guide](docs/CLI-GUIDE.md) | Refuses existing or symlink destinations; does not install dependencies, initialize Git, or deploy |
+| Workspace quality profile | Shared formatter, lint and TypeScript configuration; module boundaries, raw-colour and hand-written-CSS rules, imports-only global entry and app theme files, complexity and function-length limits for `ui/` files; a workspace `check` and a CI-neutral gate | Rules cover literals and stylesheets, not colours computed at run time |
+| Forms and tables from OpenAPI | `ftg` (FTG-CLI) wired into every app: `ftg generate form`, `ftg generate table`, `ftg access`, `ftg validate`, drawn with `@mpfrontend/ui/ftg` | ftg is a public git dependency pinned to a tag; what it supports is documented in its own repository |
 | UI foundation | Product-neutral interaction primitives, semantic tokens, Tailwind v4 integration, composable React UI, and a shared application frame | No product theme, icons, typography, or screen ownership |
 | Internationalization | English built in; left to right and right to left as a base capability: a locale registry where a product registers its own locales with direction and digits, typed ICU catalogs and their check, and allowlisted Accept-Language negotiation | Every other language, its copy and its locale QA belong to the product's own repository |
 | Access presentation | Capability, field, and record visibility plus stale-authority fences | Not backend authorization |
@@ -322,28 +340,32 @@ reviewable contract surface so product engineers can implement the behavior that
 | Realtime | Single-use tickets, bounded admission, reconnect, replay/snapshot coordination, revocation, and diagnostics | Current presentation relay is a validation profile, not a durable production event bus |
 | Design synchronization | Code-first `none` and consumer-owned `existing`, immutable candidates, diff/plan/apply/accept/check | No Figma API, extractor, watcher, Community library, or automatic React implementation |
 | AI procedures | Fourteen Base and four Design procedures for Codex and Claude Code | Format and workflow evidence do not guarantee identical model decisions |
-| Distribution verification | Sixteen archives, manifest and digest checks, negative controls, a fresh independent consumer, a release workflow and install tests against local registries | `1.0.0` is published with provenance by trusted publishing; every build compares the API with the last published archives, and a break waits for the next major version |
+| Distribution verification | Fifteen archives, manifest and digest checks, negative controls, a fresh independent consumer, a release workflow and install tests against local registries | `1.0.0` is published with provenance by trusted publishing; every build compares the API with the last published archives, and a break waits for the next major version |
 
-## OpenAPI contract generation
+## Forms and tables from OpenAPI
 
-FTG treats request and response semantics as explicit profiles rather than guessing from route names or
-UI conventions.
+Since 2.0.0, forms, tables and their permissions come from `ftg`, the CLI of
+[FTG-CLI](https://github.com/sina-developer/FTG-CLI). MP Frontend's own generator, which also answered to `ftg`, is
+retired. Every generated app pins `ftg` as `github:sina-developer/FTG-CLI#v0.17.0`, and the workspace allows pnpm to
+build it (`ftg: true` under `allowBuilds`).
+The repository is public, so installing the workspace needs no token.
 
-### Supported finite profiles
+Every app that `mpfrontend create app` writes is ready for ftg:
 
-| Contract | Supported behavior |
+| File | Role |
 |---|---|
-| JSON reads | Selected `200`, `201`, or `202` finite object/array responses with generated types and standalone validators |
-| Empty response | Explicit `204` with no content and an `undefined`-only reader |
-| Required JSON request | Required, finite, closed object body with read-only exclusion and write-only input support |
-| Optional JSON request | Present but non-required finite closed object, preserving absence, `null` when declared, and object as distinct values |
-| Bodyless request | Explicit absence of `requestBody`; any supplied payload is rejected, including `null` or `{}` |
-| Field metadata | Selected finite fields for tables/forms without truncating the full runtime response reader |
+| `ftg.config.ts` | Kit `custom` with import path `@mpfrontend/ui/ftg`, folders `src/features/{feature}` and `src/entities/{entity}`, labels in `src/ftg/labels` |
+| `src/ftg/ftg.ui.ts` | The primitives of `@mpfrontend/ui/ftg`, checked with `satisfies FtgUiContract` |
+| `src/ftg/ftg-provider.tsx` | `FtgRoot`, which the layout mounts, with the app's request and permissions |
+| `src/ftg/request.ts` | Sends ftg's requests through the app's relay route `src/app/api/core/[...path]/route.ts` |
+| `src/ftg/permissions.ts` | Bridges ftg permissions to the MP access snapshot |
+| `src/ftg/apis/core/conventions.ts`, `src/ftg/registry/index.ts` | API conventions and the registry of widgets, data sources and transforms |
 
-Recursive models, unsupported composition, mixed fixed/dictionary shapes, arbitrary multipart, inferred
-widgets, unspecified response bodies, and product business rules are refused rather than silently
-weakened. See [Generated reads](docs/R4-GENERATED-READS.md) and
-[Generated requests](docs/R4-GENERATED-REQUESTS.md).
+Inside an app, `ftg generate form` and `ftg generate table` write a form or a table into the feature that owns it,
+with Vitest tests; `ftg access` manages permissions; the app's `ftg-validate` target runs `ftg validate`, and the
+workspace `check` runs it for every app. `ftg init --kit custom --ui <module>` (ftg 0.16.0) is what lets an MP
+Frontend app draw with its own kit instead of shadcn/ui. [Generated reads](docs/R4-GENERATED-READS.md) and
+[Generated requests](docs/R4-GENERATED-REQUESTS.md) remain as the record of the retired generator.
 
 ## Design system workflow
 
@@ -394,7 +416,7 @@ reviewer. Private bindings, raw exports, evidence, and licensed assets remain in
 under that team's publication policy.
 
 The complete lifecycle is documented in
-[Reviewed export synchronization](packages/ftg-cli/DESIGN-SYNC.md).
+[Reviewed export synchronization](packages/cli/DESIGN-SYNC.md).
 
 ## Governed AI engineering
 
@@ -494,22 +516,21 @@ security review remain deployment gates. Read [Security BFF](packages/security-b
 
 ## Package catalog
 
-The workspace contains sixteen domain-neutral packages:
+The workspace contains fifteen domain-neutral packages:
 
 | Package | Runtime | Responsibility |
 |---|---|---|
-| [`@mpfrontend/ftg-cli`](packages/ftg-cli) | Tooling | Workspace lifecycle, design-source commands, contract generation, verification, and skills installation |
-| [`@mpfrontend/nx-plugin`](packages/nx-plugin) | Tooling | Repeatable Nx workspace/application generators and project wiring |
-| [`@mpfrontend/ftg-core`](packages/ftg-core) | Universal | Finite OpenAPI normalization, request/response metadata, and list protocols checked against the contract |
+| [`@mpfrontend/cli`](packages/cli) | Tooling | The `mpfrontend` binary: workspace lifecycle, product shell, design-source commands, catalog check, and skills installation |
+| [`@mpfrontend/nx-plugin`](packages/nx-plugin) | Tooling | Repeatable Nx workspace, shell, application, feature, route and package generators and project wiring |
 | [`@mpfrontend/ai-skills`](packages/ai-skills) | Tooling | Eighteen repository-scoped Codex and Claude Code engineering procedures |
-| [`@mpfrontend/workspace-config`](packages/workspace-config) | Tooling | Shared ESLint, Prettier and TypeScript profile with module-boundary, raw-colour and hand-written-CSS rules |
+| [`@mpfrontend/workspace-config`](packages/workspace-config) | Tooling | Shared ESLint, Prettier and TypeScript profile with module-boundary, raw-colour, hand-written-CSS and view-size rules |
 | [`@mpfrontend/primitives`](packages/primitives) | Universal | Pure product-neutral interaction and accessibility state contracts |
 | [`@mpfrontend/tokens`](packages/tokens) | Universal | Semantic token types and product-theme boundaries |
 | [`@mpfrontend/i18n`](packages/i18n) | Universal | Locale negotiation and direction-aware foundations |
 | [`@mpfrontend/access-core`](packages/access-core) | Universal | Presentation capabilities, field/record visibility, snapshot validation, page manifest, and authority fences |
 | [`@mpfrontend/access-react`](packages/access-react) | Client, with a server-only entry | Access provider, hooks, guard, link and navigation over a server-resolved snapshot, and a server-only loader |
-| [`@mpfrontend/ui`](packages/ui) | Client | Token-driven React composition plus Tailwind v4 integration |
-| [`@mpfrontend/data-react`](packages/data-react) | Client, with a universal shared entry | Server data keyed by the access scope over TanStack Query, and typed URL state over nuqs |
+| [`@mpfrontend/ui`](packages/ui) | Client | Token-driven React composition, base element rules, Tailwind v4 integration, and the FTG kit (`@mpfrontend/ui/ftg`) |
+| [`@mpfrontend/data-react`](packages/data-react) | Client, with a universal shared entry | Server data keyed by the access scope over TanStack Query, typed URL state over nuqs, and the list protocol |
 | [`@mpfrontend/app-layout`](packages/app-layout) | Universal | Server-safe, direction-aware application frame: skip link, header, navigation slot, and page frame |
 | [`@mpfrontend/presentation-server`](packages/presentation-server) | Server | Authenticated API mediation and bounded realtime presentation transport |
 | [`@mpfrontend/security-bff`](packages/security-bff) | Server | OIDC lifecycle, opaque sessions, encrypted Redis records, refresh coordination, and revocation |
@@ -519,16 +540,19 @@ Packages are modular, but they are released and verified as one cohort with one 
 public npm registry with the `@mpfrontend` scope bound to it in `.npmrc`, every package at the same exact version;
 [Versioning](#versioning) states the compatibility policy.
 
+Forms and tables are not one of these packages. They come from `ftg` ([FTG-CLI](https://github.com/sina-developer/FTG-CLI)),
+a separate tool with its own versions, which a generated workspace pins to a git tag.
+
 ## Versioning
 
-MP Frontend releases its sixteen packages as one cohort under one version. The CLI, the Nx generators and the
+MP Frontend releases its fifteen packages as one cohort under one version. The CLI, the Nx generators and the
 application template write that exact version, never a range, and a test fails on a pin that differs from it.
 
 - Versions are semantic. From 1.0.0 on, only a major version breaks, and its release notes say how to move; a patch
   never breaks. Before 1.0.0, while the major version was 0, a minor version could break.
 - The public API is the exports of each package's entry points (the `exports` of its `package.json`): their names
   and declarations. Anything a package does not export, a file reached by a deep import, and a package that is not
-  one of the sixteen are not public, and may change in any version. `packages/<name>/api-report.json` records the
+  one of the fifteen are not public, and may change in any version. `packages/<name>/api-report.json` records the
   API. Every build compares the built declarations with it and with the last published version, whose archives
   `tools/distribution/api-baseline.json` names with the integrity of their bytes: a change needs a new version, a
   build that cannot fetch the published archives fails, and nothing is skipped.
@@ -589,7 +613,8 @@ Generated archives and temporary consumers are verification output, not publishe
 
 ## Verification and evidence
 
-The published source checkpoint currently records:
+The last published source checkpoint (1.2.0, sixteen packages) recorded the counts below. The 2.0.0 counts are
+recorded in [Implementation status](docs/IMPLEMENTATION-STATUS.md) once it is published.
 
 | Evidence | Observed result |
 |---|---:|
@@ -633,9 +658,8 @@ production-certified platform.
 ```text
 .
 |-- packages/
-|   |-- ftg-cli/               workspace, design, generation, and skills commands
-|   |-- nx-plugin/             deterministic Nx generators
-|   |-- ftg-core/              finite API contract normalization and list protocols
+|   |-- cli/                   the mpfrontend binary: workspace, shell, design, catalog, and skills commands
+|   |-- nx-plugin/             deterministic Nx generators and templates, the product shell among them
 |   |-- ai-skills/             canonical repository-scoped AI procedures
 |   |-- workspace-config/      shared formatter, lint and TypeScript profile
 |   |-- primitives/            pure interaction and accessibility state
@@ -643,8 +667,8 @@ production-certified platform.
 |   |-- i18n/                  locale and direction foundations
 |   |-- access-core/           presentation access, page manifest, and authority fences
 |   |-- access-react/          access provider, guard, link, and server-only loader
-|   |-- data-react/            server data by access scope and typed URL state
-|   |-- ui/                    React/Tailwind composition
+|   |-- data-react/            server data by access scope, typed URL state, and the list protocol
+|   |-- ui/                    React/Tailwind composition and the FTG kit
 |   |-- app-layout/            application frame, header, navigation, and page frame
 |   |-- presentation-server/   server mediation and realtime transport
 |   |-- security-bff/          OIDC and encrypted session authority
@@ -656,10 +680,10 @@ production-certified platform.
 
 ## Maturity and scope
 
-### Implemented and verified in 1.0.0
+### Implemented and verified
 
-- Deterministic workspace/application scaffolding.
-- Selected finite OpenAPI read and mutation profiles.
+- Deterministic workspace/application scaffolding, with one product shell per workspace (2.0.0).
+- Forms and tables from OpenAPI through `ftg` (FTG-CLI), drawn with the FTG kit of `@mpfrontend/ui` (2.0.0).
 - Generated ownership, preservation, drift, and negative controls.
 - Product-neutral UI, token, i18n, access, server, session, and realtime foundations.
 - Code-first and consumer-owned design-source workflows.
@@ -672,6 +696,7 @@ production-certified platform.
 - A public MP Frontend Figma Community library.
 - Automatic Figma extraction, watching, mutation, or publication.
 - Arbitrary OpenAPI support or automatic screen generation.
+- `ftg` on the public npm registry: a 2.0.0 workspace installs it from the public FTG-CLI git repository.
 - Production HA, TLS/key custody, multi-region failover, or load qualification.
 - Formal accessibility certification across a complete product matrix.
 - Independent production security approval.
@@ -684,7 +709,7 @@ piece of evidence is missing.
 <details>
 <summary><strong>Is MP Frontend ready for production?</strong></summary>
 
-1.0.0 is a stable public API under a stated compatibility policy, with a verified source, package boundary, independent
+2.0.0 is a stable public API under a stated compatibility policy, with a verified source, package boundary, independent
 consumer and Tiffin reference. It is not a production-certified platform: production HA, TLS and key custody, load
 qualification, formal accessibility acceptance and an independent security review of a product remain that product's own
 gates.
@@ -725,8 +750,8 @@ React adapters, behavior, visual fidelity, accessibility, and product compositio
 <details>
 <summary><strong>Will it generate an application from any OpenAPI document?</strong></summary>
 
-No. FTG supports explicitly selected finite OpenAPI 3.1 profiles. Unsupported recursive, composed,
-ambiguous, multipart, or product-semantic cases fail instead of producing unsafe approximations.
+No. `ftg` (FTG-CLI) generates a form or a table for an operation you choose, into the feature that owns it, and
+`ftg validate` checks it against the contract. Screens, workflows and composition remain product code.
 </details>
 
 <details>
@@ -749,7 +774,7 @@ grant credentials, approve a design, publish a release, or guarantee identical d
 <summary><strong>Can I use only one package?</strong></summary>
 
 The packages are intentionally modular and have explicit runtime roles. However, the current public
-distribution evidence validates one locked sixteen-package cohort under one version, and the compatibility
+distribution evidence validates one locked fifteen-package cohort under one version, and the compatibility
 policy of [Versioning](#versioning) applies to the cohort. Evaluate isolated adoption against the package's
 documented boundary and your own tests.
 </details>
@@ -775,15 +800,16 @@ deployment, visual acceptance, accessibility acceptance, and release approval.
 | Document | Use it for |
 |---|---|
 | [Getting started](docs/GETTING-STARTED.md) | Toolchain setup, source verification, package proof, and evaluation path |
-| [Frontend conventions](docs/FRONTEND-CONVENTIONS.md) | Placement rules, separation of concerns, API-to-feature workflow, generated ownership, and review checklist |
+| [Frontend conventions](docs/FRONTEND-CONVENTIONS.md) | Placement rules, logic out of components, test runners, API-to-feature workflow, generated ownership, and review checklist |
 | [Architecture](docs/ARCHITECTURE.md) | Trust boundaries, dependency direction, runtime flow, failure model, and non-goals |
 | [Implementation status](docs/IMPLEMENTATION-STATUS.md) | Exact versions, evidence, capability state, and open release gates |
 | [Release guide](docs/RELEASE-GUIDE.md) | The release workflow, the owner's steps for a publication, records, deprecation, and the offline path |
-| [Design synchronization](packages/ftg-cli/DESIGN-SYNC.md) | Binding/export schemas, lifecycle commands, ownership, evidence, and refusal behavior |
+| [Design synchronization](packages/cli/DESIGN-SYNC.md) | Binding/export schemas, lifecycle commands, ownership, evidence, and refusal behavior |
 | [Shared runtime](docs/R2-SHARED-RUNTIME.md) | Redis-backed session and admission validation contract |
 | [Reference CI](docs/R3-REFERENCE-CI.md) | Reproducible consumer artifact and CI expectations |
-| [Generated reads](docs/R4-GENERATED-READS.md) | Supported response projection and validation model |
-| [Generated requests](docs/R4-GENERATED-REQUESTS.md) | Required, optional, and bodyless mutation profiles |
+| [Release 2.0.0](docs/releases/2.0.0.md) | What 2.0.0 changes and how to upgrade a 1.x workspace |
+| [Generated reads](docs/R4-GENERATED-READS.md) | Retired in 2.0.0: the record of the former read generator |
+| [Generated requests](docs/R4-GENERATED-REQUESTS.md) | Retired in 2.0.0: the record of the former request generator |
 | [AI skills](packages/ai-skills/README.md) | Procedure profiles, installation ownership, concurrency, and recovery |
 | [Contributing](CONTRIBUTING.md) | Contribution workflow and evidence expectations |
 | [Security](SECURITY.md) | Private vulnerability reporting and security scope |

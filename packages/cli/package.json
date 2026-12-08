@@ -1,0 +1,40 @@
+{
+  "name": "@mpfrontend/cli",
+  "version": "2.0.0",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/panahister/mpfrontend.git",
+    "directory": "packages/cli"
+  },
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./internal": {
+      "types": "./dist/internal.d.ts",
+      "import": "./dist/internal.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "DESIGN-SYNC.md"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "dependencies": {
+    "@mpfrontend/ai-skills": "workspace:*",
+    "@mpfrontend/i18n": "workspace:*",
+    "@mpfrontend/nx-plugin": "workspace:*"
+  },
+  "bin": {
+    "mpfrontend": "./dist/cli.js"
+  }
+}

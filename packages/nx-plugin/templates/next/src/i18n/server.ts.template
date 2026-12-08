@@ -1,8 +1,21 @@
 import 'server-only';
 import { cookies } from 'next/headers';
-import { preferenceCookie, visitorLocale } from '../config/app';
+import { readPreferences } from '__SHELL__';
+
+/**
+ * The visitor's validated preferences for the current request: language, brand and appearance. This is the one place
+ * the server reads them; the layout, the pages and the feature screens all go through it.
+ *
+ * Reading the request's cookies makes every route that calls it render per request: the first paint needs the
+ * visitor's language and theme. A page that must be static renders without it and takes its language from the URL.
+ */
+export async function requestPreferences() {
+  const saved = await cookies();
+
+  return readPreferences((name) => saved.get(name)?.value);
+}
 
 /** The locale of the current request: the visitor's validated preference, or the registry default. */
 export async function requestLocale() {
-  return visitorLocale((await cookies()).get(preferenceCookie.name)?.value);
+  return (await requestPreferences()).locale;
 }

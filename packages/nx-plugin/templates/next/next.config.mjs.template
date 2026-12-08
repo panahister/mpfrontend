@@ -1,9 +1,52 @@
 import { fileURLToPath } from 'node:url';
+
+const development = process.env.NODE_ENV !== 'production';
+
+/**
+ * The Content Security Policy of every page and route. Scripts, styles, images, fonts and calls come from this app
+ * only: the browser reaches the BFF through the app's relay routes, never directly. Next.js and the API
+ * documentation page write inline scripts, so `script-src` allows them; to drop `'unsafe-inline'`, add a nonce in a
+ * middleware (see the Next.js guide on Content Security Policy). Development also needs `eval` and the websocket
+ * of hot reload. Add an origin here only when the browser itself must reach it.
+ */
+const contentSecurityPolicy = [
+  "default-src 'self'",
+  "script-src 'self' 'unsafe-inline'" + (development ? " 'unsafe-eval'" : ''),
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: blob:",
+  "font-src 'self' data:",
+  "connect-src 'self'" + (development ? ' ws: wss:' : ''),
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "frame-ancestors 'none'",
+].join('; ');
+
+/**
+ * Security headers on every response. The app sets them itself so they hold behind any gateway; a gateway may add
+ * `Strict-Transport-Security`, which belongs where TLS ends.
+ */
+const securityHeaders = [
+  { key: 'Content-Security-Policy', value: contentSecurityPolicy },
+  { key: 'X-Content-Type-Options', value: 'nosniff' },
+  { key: 'X-Frame-Options', value: 'DENY' },
+  { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+  {
+    key: 'Permissions-Policy',
+    value: 'camera=(), microphone=(), geolocation=(), payment=()',
+  },
+  { key: 'Cross-Origin-Opener-Policy', value: 'same-origin' },
+];
+
 /** @type {import('next').NextConfig} */
 const config = {
   poweredByHeader: false,
   reactStrictMode: true,
   outputFileTracingRoot: fileURLToPath(new URL('../..', import.meta.url)),
   serverExternalPackages: ['swagger-ui-dist'],
+  async headers() {
+    return [{ source: '/:path*', headers: securityHeaders }];
+  },
 };
+
 export default config;

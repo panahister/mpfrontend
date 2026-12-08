@@ -1,0 +1,51 @@
+import type { ApiRequest, ApiResponse } from 'ftg/form';
+
+/** Where the browser sends the `core` API's calls: the app's own relay route, never the backend. */
+export const CORE_API_BASE = '/api/core';
+
+/** How long one call may take before it is abandoned, so a stuck backend cannot keep a form or table loading. */
+export const CORE_REQUEST_TIMEOUT_MS = 10000;
+
+/** The fetch options of one call: JSON is sent as JSON, form data (files) as it is, with its own content type. */
+export function requestInit(
+  request: ApiRequest,
+  signal: AbortSignal = AbortSignal.timeout(CORE_REQUEST_TIMEOUT_MS),
+): RequestInit {
+  const form = typeof FormData !== 'undefined' && request.body instanceof FormData;
+  const json = !form && request.body !== undefined;
+
+  return {
+    method: request.method,
+    credentials: 'same-origin',
+    cache: 'no-store',
+    signal,
+    headers: json
+      ? { 'content-type': 'application/json', accept: 'application/json' }
+      : { accept: 'application/json' },
+    ...(form
+      ? { body: request.body as FormData }
+      : json
+        ? { body: JSON.stringify(request.body) }
+        : {}),
+  };
+}
+
+/**
+ * The `core` API of the ftg forms and tables. Calls go through `src/app/api/core/[...path]/route.ts`, which relays
+ * them to the BFF with the session cookie; the BFF and the services behind it decide what is allowed. An answer that
+ * is not JSON is `null`, never thrown. A call that takes longer than `CORE_REQUEST_TIMEOUT_MS` is aborted and
+ * rejects, so ftg shows its error state.
+ */
+export async function coreRequest(
+  request: ApiRequest,
+  send: typeof fetch = fetch,
+  timeoutMs = CORE_REQUEST_TIMEOUT_MS,
+): Promise<ApiResponse> {
+  const init = requestInit(request, AbortSignal.timeout(timeoutMs));
+  const response = await send(CORE_API_BASE + request.path, init);
+
+  return {
+    status: response.status,
+    data: await response.json().catch(() => null),
+  };
+}

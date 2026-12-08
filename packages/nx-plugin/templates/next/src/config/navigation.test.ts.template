@@ -1,0 +1,34 @@
+import { expect, test } from 'vitest';
+
+import { localeRegistry } from '@/config/app';
+import { apiDocsEnabled } from '@/config/docs';
+import { appNavigation } from '@/config/navigation';
+
+test('every navigation item has a route and a label in every locale of the product', () => {
+  for (const locale of localeRegistry.locales) {
+    const items = appNavigation(locale, { apiDocs: true });
+
+    expect(items.length).toBeGreaterThan(0);
+
+    for (const item of items) {
+      expect(item.href.startsWith('/')).toBe(true);
+      expect(item.label).not.toBe('');
+    }
+  }
+});
+
+test('the API documentation is listed only where its route answers', () => {
+  const locale = localeRegistry.defaultLocale;
+  const hrefs = (apiDocs: boolean) => appNavigation(locale, { apiDocs }).map((item) => item.href);
+
+  expect(hrefs(true)).toContain('/api/docs');
+  expect(hrefs(false)).not.toContain('/api/docs');
+  expect(appNavigation(locale).map((item) => item.href)).not.toContain('/api/docs');
+});
+
+test('the API documentation answers outside production, and in production only when enabled', () => {
+  expect(apiDocsEnabled({ NODE_ENV: 'development' })).toBe(true);
+  expect(apiDocsEnabled({ NODE_ENV: 'production' })).toBe(false);
+  expect(apiDocsEnabled({ NODE_ENV: 'production', ENABLE_API_DOCS: 'yes' })).toBe(false);
+  expect(apiDocsEnabled({ NODE_ENV: 'production', ENABLE_API_DOCS: 'true' })).toBe(true);
+});

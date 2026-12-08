@@ -3,12 +3,12 @@
     "application": {
       "factory": "./dist/generator.js",
       "schema": "./schema.json",
-      "description": "Create a neutral Next.js consumer using MP Frontend public packages"
+      "description": "Create a Next.js app over the workspace shell package, wired for ftg forms and tables"
     },
     "feature": {
       "factory": "./dist/feature-generator.js",
       "schema": "./schemas/feature-schema.json",
-      "description": "Create a feature with ui, model, hooks, api, utils and an index.ts public entry; with a resource, a URL-driven list and detail over that generated read"
+      "description": "Create a screen feature with ui, model, hooks, api, utils and an index.ts public entry; forms and tables come from ftg generate"
     },
     "route": {
       "factory": "./dist/route-generator.js",

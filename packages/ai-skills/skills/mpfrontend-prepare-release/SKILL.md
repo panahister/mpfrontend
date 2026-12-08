@@ -18,7 +18,8 @@ must contain no `workspace:` or checkout-only dependency and each immutable vers
 content set.
 
 Install the packed artifacts into a fresh independent consumer and exercise real CLI init, skill
-install/check, scaffold, FTG generation/drift, security/realtime controls and consumer build. Exercise
+install/check, shell and app scaffold, `ftg validate` over the generated app, security/realtime
+controls and consumer build. Exercise
 both MVP design-source init contracts. Prove `none` remains usable and `existing` attaches a
 consumer-owned binding without public-release metadata. Prove the deferred `mpfrontend` public-template
 mode is rejected rather than advertised without a shipped Community DLS. Run the approved

@@ -142,13 +142,21 @@ export async function baselineReport(name,version,integrity,{registry=REGISTRY,f
 /**
  * The policy against the baseline: every package the build holds is compared with the version of the baseline file, which
  * is the last published one. A package the file does not name, an archive that is unavailable and one with other bytes
- * are problems; nothing is skipped.
+ * are problems; nothing is skipped. A new major may add a package (it has no published API to keep) and remove one (the
+ * removal is the break the major announces); any other version may do neither.
  */
+export function cohortChangeProblems(baseline,reports){
+  const from=parseVersion(baseline.version),newMajor=report=>{const to=parseVersion(report.version);return Boolean(from&&to&&to.major>from.major);};
+  const names=new Set(reports.map(report=>report.package)),problems=[];
+  for(const report of reports)if(!baseline.packages?.[report.package]&&!newMajor(report))problems.push('API_BASELINE_MISSING:'+report.package);
+  for(const name of Object.keys(baseline.packages??{}))if(!names.has(name)&&!(reports.length&&reports.every(newMajor)))problems.push('API_PACKAGE_REMOVED_WITHOUT_MAJOR:'+name);
+  return problems;
+}
 export async function baselineProblems(baseline,reports,options={}){
-  const problems=[];
+  const problems=[...cohortChangeProblems(baseline,reports)];
   await Promise.all(reports.map(async report=>{
     const entry=baseline.packages?.[report.package];
-    if(!entry){problems.push('API_BASELINE_MISSING:'+report.package);return;}
+    if(!entry)return;
     try{problems.push(...policyProblems(await baselineReport(report.package,baseline.version,entry.integrity,options),report));}
     catch(error){problems.push('API_BASELINE_UNAVAILABLE:'+report.package+'@'+baseline.version+': '+(error instanceof Error?error.message:String(error)));}
   }));

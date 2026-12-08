@@ -64,6 +64,7 @@ jobs:
         run: node tools/distribution/api-report.mjs registry
       - name: Pack the archives
         run: pnpm pack:local
+      # A generated app installs ftg from the public FTG-CLI repository (a pinned git release); no token is needed.
       - name: Fresh independent consumer of the archives
         run: pnpm exec nx run distribution:consumer-check
       - name: Negative controls fail as expected

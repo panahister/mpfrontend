@@ -1,5 +1,12 @@
 # Generated request and response profiles
 
+> [!NOTE]
+> **Retired in 2.0.0.** The generator described here (`ftg generate --config` and `ftg check` of
+> `@mpfrontend/ftg-cli`, with `@mpfrontend/ftg-core`) was removed in MP Frontend 2.0.0. Forms, tables and their
+> permissions now come from `ftg`, the CLI of [FTG-CLI](https://github.com/sina-developer/FTG-CLI): see
+> [Forms and tables from OpenAPI](../README.md#forms-and-tables-from-openapi) and the
+> [2.0.0 release notes](releases/2.0.0.md). This document is kept as the record of the 1.x behaviour.
+
 Request generation is deliberately finite. Each selected operation declares the request body and success
 response profile instead of asking a generator to guess from an arbitrary OpenAPI document.
 

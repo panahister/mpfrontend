@@ -79,7 +79,7 @@ async function generateAndInstall({temporary,env},{name,version,scopeRegistry,de
   await writeFile(join(bootstrap,'.npmrc'),binding);
   const source=JSON.parse(await readFile(join(root,'package.json'),'utf8'));
   await writeFile(join(bootstrap,'package.json'),JSON.stringify({name:'registry-bootstrap',private:true,type:'module',
-    packageManager:source.packageManager,dependencies:{'@mpfrontend/ftg-cli':version,nx:source.devDependencies.nx}},null,2));
+    packageManager:source.packageManager,dependencies:{'@mpfrontend/cli':version,nx:source.devDependencies.nx}},null,2));
   // A release that was published a moment ago must be installable by this check; the exception names only the scope.
   await writeFile(join(bootstrap,'pnpm-workspace.yaml'),'packages: []\nminimumReleaseAgeExclude:\n  - "@mpfrontend/*"\nallowBuilds:\n  nx: true\n');
   await run('pnpm',['install','--no-frozen-lockfile'],{cwd:bootstrap,env});
@@ -151,7 +151,7 @@ async function local(){
     for(const entry of inventory.packages)await publish(decoy,entry.name===ui.name?await variant(ui.file,async directory=>{
       await writeFile(join(directory,'README.md'),(await readFile(join(directory,'README.md'),'utf8'))+'\nAnother publisher.\n');
     }):await readFile(join(archives,entry.file)));
-    const expected=inventory.packages.filter(entry=>['ftg-cli','nx-plugin','workspace-config','access-core','access-react','app-layout','data-react','ftg-core','i18n','presentation-server','tokens','ui']
+    const expected=inventory.packages.filter(entry=>['cli','nx-plugin','workspace-config','access-core','access-react','app-layout','data-react','i18n','presentation-server','tokens','ui']
       .includes(entry.name.slice('@mpfrontend/'.length))).map(entry=>entry.name);
     const keepBinding=(generated,binding)=>generated.replace('@mpfrontend:registry=https://registry.npmjs.org/\n',binding);
     // The decoy is the default registry of the project; the scope binding still decides where @mpfrontend comes from.

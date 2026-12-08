@@ -17,8 +17,9 @@ const {declared}=await readCohort(root);
 // A copy of exactly the files the cohort guard reads, where a test can plant a wrong value.
 async function cohortCopy(){
   const copy=await mkdtemp(join(tmpdir(),'mpfrontend-cohort-'));
-  for(const path of ['package.json','packages/nx-plugin/templates/next/package.json.template','packages/nx-plugin/src/workspace.ts','packages/ai-skills/src/index.ts'])
-    await cp(join(root,path),join(copy,path));
+  for(const path of ['package.json','packages/nx-plugin/templates/next/package.json.template','packages/nx-plugin/templates/shell/package.json.template','packages/nx-plugin/src/workspace.ts','packages/ai-skills/src/index.ts']){
+    await mkdir(dirname(join(copy,path)),{recursive:true});await cp(join(root,path),join(copy,path));
+  }
   await cp(join(root,'packages/ai-skills/skills'),join(copy,'packages/ai-skills/skills'),{recursive:true});
   for(const directory of await readdir(join(root,'packages'))){
     await mkdir(join(copy,'packages',directory),{recursive:true});
@@ -89,9 +90,9 @@ test('an archive is given to npm publish by an absolute path, which npm cannot r
 
 test('a package is published after the framework packages it depends on',async()=>{
   const order=publishOrder((await readCohort(root)).packages);
-  assert.equal(order.length,16);
+  assert.equal(order.length,15);
   for(const [before,after] of [['@mpfrontend/access-core','@mpfrontend/access-react'],['@mpfrontend/access-react','@mpfrontend/data-react'],
-    ['@mpfrontend/ftg-core','@mpfrontend/ftg-cli'],['@mpfrontend/ai-skills','@mpfrontend/ftg-cli'],['@mpfrontend/nx-plugin','@mpfrontend/ftg-cli'],
+    ['@mpfrontend/ai-skills','@mpfrontend/cli'],['@mpfrontend/nx-plugin','@mpfrontend/cli'],
     ['@mpfrontend/primitives','@mpfrontend/ui'],['@mpfrontend/i18n','@mpfrontend/security-bff']])
     assert.ok(order.indexOf(before)<order.indexOf(after),before+' before '+after);
 });
@@ -160,7 +161,7 @@ test('npm CLI 11.5.1 and Node 22.14.0 are the least that publish by trusted publ
 test('moving the cohort changes every place that names its version, and the guard then accepts the new version',async()=>{
   const copy=await mkdtemp(join(tmpdir(),'mpfrontend-set-version-'));
   try{
-    for(const path of ['package.json','packages/nx-plugin/templates/next/package.json.template','packages/nx-plugin/src/workspace.ts','packages/ai-skills/src/index.ts','packages/ftg-cli/DESIGN-SYNC.md','.github/ISSUE_TEMPLATE/bug_report.yml']){
+    for(const path of ['package.json','packages/nx-plugin/templates/next/package.json.template','packages/nx-plugin/templates/shell/package.json.template','packages/nx-plugin/src/workspace.ts','packages/ai-skills/src/index.ts','packages/cli/DESIGN-SYNC.md','.github/ISSUE_TEMPLATE/bug_report.yml']){
       await mkdir(dirname(join(copy,path)),{recursive:true});await cp(join(root,path),join(copy,path));
     }
     await cp(join(root,'packages/ai-skills/skills'),join(copy,'packages/ai-skills/skills'),{recursive:true});
@@ -171,8 +172,8 @@ test('moving the cohort changes every place that names its version, and the guar
     const moved=await setCohortVersion(copy,'9.8.7-rc.1');
     assert.equal(moved.from,declared);assert.equal(moved.to,'9.8.7-rc.1');
     assert.deepEqual(await cohortProblems(copy,'9.8.7-rc.1'),[]);
-    assert.match(await readFile(join(copy,'packages/ftg-cli/DESIGN-SYNC.md'),'utf8'),/^CLI 9\.8\.7-rc\.1 implements/m);
-    assert.match(await readFile(join(copy,'.github/ISSUE_TEMPLATE/bug_report.yml'),'utf8'),/ftg-cli 9\.8\.7-rc\.1"/);
+    assert.match(await readFile(join(copy,'packages/cli/DESIGN-SYNC.md'),'utf8'),/^CLI 9\.8\.7-rc\.1 implements/m);
+    assert.match(await readFile(join(copy,'.github/ISSUE_TEMPLATE/bug_report.yml'),'utf8'),/@mpfrontend\/cli 9\.8\.7-rc\.1"/);
     assert.ok((await cohortProblems(copy,declared)).length>0,'the old version is no longer the cohort');
     // A place the tool cannot find is an error: a template without a pin.
     await writeFile(join(copy,'packages/nx-plugin/templates/next/package.json.template'),'{}');

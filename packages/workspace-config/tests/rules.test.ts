@@ -7,6 +7,11 @@ import noHandwrittenCss from '../src/rules/no-handwritten-css.js';
 import publicEntry from '../src/rules/public-entry.js';
 import noLiteralText from '../src/rules/no-literal-text.js';
 import logicalProperties from '../src/rules/logical-properties.js';
+import absoluteImports from '../src/rules/absolute-imports.js';
+import importGroups from '../src/rules/import-groups.js';
+import {mkdirSync, mkdtempSync, writeFileSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join, sep} from 'node:path';
 
 RuleTester.describe = describe;
 RuleTester.it = it;
@@ -87,8 +92,12 @@ styles.run('no-handwritten-css in CSS', noHandwrittenCss, {
         '@media (prefers-reduced-motion: reduce) { * { animation-duration: 0s; } }',
       options: [{css: 'global-entry'}],
     },
+    {name: 'imports only: imports and sources', code: '@import "tailwindcss";\n@import "@mpfrontend/ui/styles.css";\n@source "../../packages/shell/dist";', options: [{css: 'imports-only'}]},
   ],
   invalid: [
+    {name: 'imports only: a base element rule', code: '@import "tailwindcss";\nbody { margin: 0; }', options: [{css: 'imports-only'}], errors: [{messageId: 'importsOnly'}]},
+    {name: 'imports only: a token value', code: ':root { --mp-shell-gutter: 1rem; }', options: [{css: 'imports-only'}], errors: [{messageId: 'importsOnly'}]},
+    {name: 'imports only: a layer', code: '@layer base { a { color: inherit; } }', options: [{css: 'imports-only'}], errors: [{messageId: 'importsOnly'}, {messageId: 'importsOnly'}]},
     {name: 'forbid: a feature stylesheet', code: '.toolbar { display: flex; }', options: [{css: 'forbid'}], errors: [{messageId: 'cssFile'}]},
     {name: 'forbid: imports outside the layer', code: '@import "./other.css";', options: [{css: 'forbid'}], errors: [{messageId: 'cssFile'}]},
     {name: 'global entry: a layout class', code: '.mp-shell { max-width: 1200px; }', options: [{css: 'global-entry'}], errors: [{messageId: 'globalSelector'}]},
@@ -181,5 +190,66 @@ styles.run('logical-properties in CSS', logicalProperties, {
     {name: 'physical properties', code: '.a { margin-left: 1rem; right: 0; border-top-left-radius: 2px; }', errors: [physical('margin-left', 'margin-inline-start'), physical('right', 'inset-inline-end'), physical('border-top-left-radius', 'border-start-start-radius')]},
     {name: 'a side keyword', code: '.a { text-align: left; float: right; }', errors: [physical('text-align: left', 'text-align: start'), physical('float: right', 'float: end')]},
     {name: 'a physical utility in @apply', code: '.a { @apply pl-2; }', errors: [physical('pl-2', 'ps-* or pe-*')]},
+  ],
+});
+
+// A workspace package maps `#src/*` in its package.json; the rule reads it from disk.
+const workspacePackage = mkdtempSync(join(tmpdir(), 'mp-package-'));
+writeFileSync(join(workspacePackage, 'package.json'), JSON.stringify({name: '@acme/shell', imports: {'#src/*': {types: './dist/*.d.ts', default: './dist/*.js'}}}));
+mkdirSync(join(workspacePackage, 'src', 'document'), {recursive: true});
+const packageSource = join(workspacePackage, 'src').split(sep).join('/');
+const relative = (source: string, absolute: string) => ({messageId: 'relativeImport', data: {source, absolute}});
+
+code.run('absolute-imports', absoluteImports, {
+  valid: [
+    {name: 'an app imports its own file by @/', filename: app + '/features/orders/ui/orders-view.tsx', code: "import { useOrders } from '@/features/orders/hooks/use-orders';"},
+    {name: 'a package import', filename: app + '/app/page.tsx', code: "import { Button } from '@mpfrontend/ui';"},
+    {name: 'a configuration file outside src', filename: '/workspace/apps/web/vitest.config.ts', code: "import base from '../../vitest.base';"},
+    {name: 'a package imports its own file by #src/', filename: packageSource + '/index.ts', code: "export { ProductDocument } from '#src/document/product-document';"},
+  ],
+  invalid: [
+    {name: 'a sibling import in an app', filename: app + '/features/orders/ui/orders-view.tsx', code: "import { Panel } from './orders-panel';",
+      output: "import { Panel } from '@/features/orders/ui/orders-panel';", errors: [relative('./orders-panel', '@/features/orders/ui/orders-panel')]},
+    {name: 'a parent import in an app', filename: app + '/app/orders/page.tsx', code: 'import { OrdersScreen } from "../../features/orders";',
+      output: 'import { OrdersScreen } from "@/features/orders";', errors: [relative('../../features/orders', '@/features/orders')]},
+    {name: 'a style import', filename: app + '/app/layout.tsx', code: "import './globals.css';", output: "import '@/app/globals.css';", errors: [relative('./globals.css', '@/app/globals.css')]},
+    {name: 'a re-export, a dynamic import and a mock', filename: app + '/features/orders/index.ts',
+      code: "export { OrdersScreen } from './ui/orders-screen';\nconst view = import('./ui/orders-view');\nvi.mock('./api/orders');",
+      output: "export { OrdersScreen } from '@/features/orders/ui/orders-screen';\nconst view = import('@/features/orders/ui/orders-view');\nvi.mock('@/features/orders/api/orders');",
+      errors: [relative('./ui/orders-screen', '@/features/orders/ui/orders-screen'), relative('./ui/orders-view', '@/features/orders/ui/orders-view'), relative('./api/orders', '@/features/orders/api/orders')]},
+    {name: 'a package uses #src/, and drops a .js extension', filename: packageSource + '/index.ts', code: "export { createQueryClient } from './document/providers.js';",
+      output: "export { createQueryClient } from '#src/document/providers';", errors: [relative('./document/providers.js', '#src/document/providers')]},
+  ],
+});
+
+code.run('import-groups', importGroups, {
+  valid: [
+    {name: 'packages, a blank line, the project', code: "import { useState } from 'react';\nimport { Button } from '@mpfrontend/ui';\n\nimport { messages } from '@/features/x/model/messages';\nimport { format } from '@/features/x/utils/x';"},
+    {name: 'only packages', code: "import { useState } from 'react';\nimport { Button } from '@mpfrontend/ui';"},
+    {name: 'a comment above the project group', code: "import { Button } from '@mpfrontend/ui';\n\n// The feature's own parts.\nimport { messages } from '@/features/x/model/messages';"},
+    {name: 'a package uses #src/', code: "import { cookies } from 'next/headers';\n\nimport { localeRegistry } from '#src/config/app';"},
+  ],
+  invalid: [
+    {name: 'no blank line between the groups', code: "import { Button } from '@mpfrontend/ui';\nimport { messages } from '@/features/x/model/messages';",
+      output: "import { Button } from '@mpfrontend/ui';\n\nimport { messages } from '@/features/x/model/messages';", errors: [{messageId: 'missingBlank'}]},
+    {name: 'two blank lines between the groups', code: "import { Button } from '@mpfrontend/ui';\n\n\nimport { messages } from '@/features/x/model/messages';",
+      output: "import { Button } from '@mpfrontend/ui';\n\nimport { messages } from '@/features/x/model/messages';", errors: [{messageId: 'missingBlank'}]},
+    {name: 'a blank line inside a group', code: "import { useState } from 'react';\n\nimport { Button } from '@mpfrontend/ui';",
+      output: "import { useState } from 'react';\nimport { Button } from '@mpfrontend/ui';", errors: [{messageId: 'blankInGroup', data: {group: 'package'}}]},
+    {name: 'a package below the project group', code: "import { messages } from '@/features/x/model/messages';\nimport { Button } from '@mpfrontend/ui';",
+      errors: [{messageId: 'packageAfterProject', data: {source: '@mpfrontend/ui'}}]},
+  ],
+});
+
+code.run('public-entry with absolute imports', publicEntry, {
+  valid: [
+    {name: 'a route imports the feature entry by @/', filename: app + '/app/orders/page.tsx', code: "import { OrdersScreen } from '@/features/orders';"},
+    {name: 'a feature imports its own internals by @/', filename: app + '/features/orders/ui/orders-view.tsx', code: "import { useOrders } from '@/features/orders/hooks/use-orders';"},
+  ],
+  invalid: [
+    {name: 'a route reaches into a feature by @/', filename: app + '/app/orders/page.tsx', code: "import { OrdersView } from '@/features/orders/ui/orders-view';",
+      errors: [{messageId: 'privateImport', data: {source: '@/features/orders/ui/orders-view', kind: 'feature', unit: 'orders', entry: '@/features/orders'}}]},
+    {name: 'one feature reaches into an entity by @/', filename: app + '/features/billing/api/billing.ts', code: "import { rule } from '@/entities/order/model/order';",
+      errors: [{messageId: 'privateImport'}]},
   ],
 });

@@ -1,5 +1,5 @@
 import {createLoader,createParser,createSerializer,type LoaderInput,type ParserMap} from 'nuqs/server';
-import type {ListProtocol,ListSort,ListState} from '@mpfrontend/ftg-core';
+import type {ListProtocol,ListSort,ListState} from './list-protocol.js';
 
 /** The context reference and revision of the access snapshot in use. It is part of every query key, never of a URL. */
 export type QueryScope=Readonly<{contextRef:string;revision:string}>;
@@ -99,3 +99,6 @@ export function listUrlState(protocol:ListProtocol,options:ListUrlOptions):ListU
     serialize:(state:ListState)=>serializer({page:state.page,size:state.size,...(sort?{sort:state.sort??null}:{}),
       ...Object.fromEntries(filters.map(([name])=>[name,state.filters?.[name]||null]))} as never)});
 }
+
+// The list protocol moved here from @mpfrontend/ftg-core in 2.0.0: it is the contract of the URL list state above.
+export {checkListProtocol,listPage,listSearchParams,type JsonSchema,type ListProtocol,type ListSort,type ListState,type OpenApiDocument} from './list-protocol.js';

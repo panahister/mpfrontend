@@ -1,0 +1,81 @@
+import { act, cleanup, renderHook } from '@testing-library/react';
+import { afterEach, expect, test, vi } from 'vitest';
+
+import { use__Feature__ } from '@/features/__feature__/hooks/use-__feature__';
+
+afterEach(cleanup);
+
+/** A request that stays pending until the test settles it, and records the signal it was given. */
+function pendingRequest() {
+  const calls: AbortSignal[] = [];
+  let settle: (failed?: boolean) => void = () => undefined;
+
+  const request = vi.fn(
+    (signal: AbortSignal) =>
+      new Promise<void>((resolve, reject) => {
+        calls.push(signal);
+        settle = (failed) => (failed ? reject(new Error('failed')) : resolve());
+      }),
+  );
+
+  return { request, calls, settle: (failed?: boolean) => settle(failed) };
+}
+
+test('without a request the feature is not available and does not start', async () => {
+  const { result } = renderHook(() => use__Feature__(undefined));
+
+  await act(() => result.current.start());
+
+  expect(result.current.available).toBe(false);
+  expect(result.current.status).toBe('idle');
+});
+
+test('two starts before a re-render run the request once', async () => {
+  const pending = pendingRequest();
+  const { result } = renderHook(() => use__Feature__(pending.request));
+
+  await act(async () => {
+    void result.current.start();
+    void result.current.start();
+  });
+
+  expect(pending.request).toHaveBeenCalledOnce();
+  expect(result.current.status).toBe('running');
+
+  await act(async () => pending.settle());
+
+  expect(result.current.status).toBe('done');
+});
+
+test('a failed run can be started again', async () => {
+  const pending = pendingRequest();
+  const { result } = renderHook(() => use__Feature__(pending.request));
+
+  await act(async () => {
+    void result.current.start();
+  });
+
+  await act(async () => pending.settle(true));
+
+  expect(result.current.status).toBe('failed');
+
+  await act(async () => {
+    void result.current.start();
+  });
+
+  expect(pending.request).toHaveBeenCalledTimes(2);
+  expect(result.current.status).toBe('running');
+});
+
+test('leaving the screen aborts the run in progress', async () => {
+  const pending = pendingRequest();
+  const { result, unmount } = renderHook(() => use__Feature__(pending.request));
+
+  await act(async () => {
+    void result.current.start();
+  });
+
+  unmount();
+
+  expect(pending.calls[0]?.aborted).toBe(true);
+});

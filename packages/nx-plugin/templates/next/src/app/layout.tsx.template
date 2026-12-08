@@ -1,53 +1,35 @@
 import type { ReactNode } from 'react';
-import { cookies } from 'next/headers';
-import { AppFrame, AppHeader, Navigation } from '@mpfrontend/app-layout';
-import { PreferenceControls, readPreferences } from '../features/preferences';
-import { appId, localeRegistry } from '../config/app';
-import { visitorAccess } from '../config/access';
-import { appMessages } from '../i18n';
-import { Providers } from './providers';
-import './globals.css';
+import { ProductDocument } from '__SHELL__';
+
+import { visitorAccess } from '@/config/access';
+import { appId } from '@/config/app';
+import { apiDocsEnabled } from '@/config/docs';
+import { appNavigation } from '@/config/navigation';
+import { FtgRoot } from '@/ftg/ftg-provider';
+import { appMessages } from '@/i18n';
+import { requestLocale, requestPreferences } from '@/i18n/server';
+import '@/app/globals.css';
 
 export async function generateMetadata() {
-  const saved = await cookies();
-  const t = appMessages.translator(readPreferences((name) => saved.get(name)?.value).locale);
-  return { title: appId + ' | MP Frontend', description: t('description') };
+  const t = appMessages.translator(await requestLocale());
+
+  return { title: appId, description: t('description') };
 }
 
+/** The document comes from the product shell; this app chooses only its navigation and its screens. */
 export default async function RootLayout({ children }: { children: ReactNode }) {
-  const saved = await cookies();
-  // The first paint takes language, direction and theme from the preference cookie, so nothing flashes.
-  const preferences = readPreferences((name) => saved.get(name)?.value);
-  const t = appMessages.translator(preferences.locale);
-  // The app passes the items it may show; the shell decides nothing about access.
-  const items = [
-    { href: '/catalog', label: t('catalog') },
-    { href: '/components', label: t('components') },
-    { href: '/api/docs', label: t('docs') },
-  ];
+  const preferences = await requestPreferences();
+
   return (
-    <html
-      lang={preferences.locale}
-      dir={localeRegistry.direction(preferences.locale)}
-      data-brand={preferences.brand}
-      data-mode={preferences.mode}
+    <ProductDocument
+      preferences={preferences}
+      brand={<a href="/">{appId}</a>}
+      navigation={appNavigation(preferences.locale, {
+        apiDocs: apiDocsEnabled(),
+      })}
+      access={visitorAccess()}
     >
-      <body>
-        <Providers snapshot={visitorAccess()}>
-          <AppFrame
-            skipLinkLabel={t('skipToContent')}
-            header={
-              <AppHeader
-                brand={<a href="/catalog">{appId}</a>}
-                navigation={<Navigation label={t('navigation')} items={items} />}
-                actions={<PreferenceControls initial={preferences} />}
-              />
-            }
-          >
-            {children}
-          </AppFrame>
-        </Providers>
-      </body>
-    </html>
+      <FtgRoot locale={preferences.locale}>{children}</FtgRoot>
+    </ProductDocument>
   );
 }

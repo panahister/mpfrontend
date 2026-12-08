@@ -1,3 +1,12 @@
+/* Base element rules every app shares (2.0.0): they were copied into each app's globals.css before. They sit in the
+   base layer, so a component or utility class always wins over them. */
+@layer base {
+  *,*::before,*::after { box-sizing:border-box; }
+  body { margin:0; background:var(--mp-surface-canvas); color:var(--mp-foreground-primary); font-family:var(--mp-font-family); }
+  a { color:inherit; text-underline-offset:3px; }
+  button,input,select,textarea { font:inherit; }
+  :focus-visible { outline:2px solid var(--mp-focus-ring); outline-offset:2px; }
+}
 .mp-button { font:inherit; background:var(--mp-action-primary); color:var(--mp-on-primary); cursor:pointer; }
 .mp-button:not(:disabled):hover { background:var(--mp-action-primaryhover); }
 .mp-button:not(:disabled):active { background:var(--mp-action-primarypressed); }
@@ -34,3 +43,55 @@
 .mp-tree-item:hover { background:var(--mp-surface-subtle); }
 .mp-tree-item:focus-visible { outline:2px solid var(--mp-focus-ring); outline-offset:-2px; }
 .mp-tree-state { color:var(--mp-foreground-secondary); }
+
+/* The FTG kit (@mpfrontend/ui/ftg): the primitives ftg forms and tables draw with. */
+.mp-ftg-control { box-sizing:border-box; height:var(--mp-control-height); width:100%; border:1px solid var(--mp-border-default); border-radius:var(--mp-radius-control); padding-inline:.75rem; }
+.mp-ftg-textarea { box-sizing:border-box; width:100%; min-height:5rem; border:1px solid var(--mp-border-default); border-radius:var(--mp-radius-control); padding:.5rem .75rem; }
+.mp-input:focus-visible,.mp-select:focus-visible { outline:2px solid var(--mp-focus-ring); outline-offset:1px; }
+.mp-select[aria-invalid="true"] { border-color:var(--mp-status-error); }
+.mp-ftg-button { display:inline-flex; align-items:center; justify-content:center; gap:.5rem; height:var(--mp-control-height); padding-inline:var(--mp-control-padding); border-radius:var(--mp-radius-control); border:0; white-space:nowrap; }
+.mp-ftg-button[data-size="sm"] { height:calc(var(--mp-control-height) * .8); padding-inline:.75rem; font-size:.875rem; }
+.mp-ftg-button[data-size="lg"] { height:calc(var(--mp-control-height) * 1.15); }
+.mp-ftg-button[data-size="icon"] { width:var(--mp-control-height); padding-inline:0; }
+.mp-ftg-label { font-size:.875rem; font-weight:500; }
+.mp-ftg-switch { position:relative; display:inline-flex; inline-size:2.5rem; block-size:1.5rem; padding:2px; border:0; border-radius:999px; background:var(--mp-border-default); cursor:pointer; }
+.mp-ftg-switch[data-state="checked"] { background:var(--mp-action-primary); }
+.mp-ftg-switch:disabled { cursor:not-allowed; background:var(--mp-surface-subtle); }
+.mp-ftg-switch-thumb { inline-size:1.25rem; block-size:1.25rem; border-radius:50%; background:var(--mp-surface-panel); transition:transform .15s; }
+.mp-ftg-switch[data-state="checked"] .mp-ftg-switch-thumb { transform:translateX(1rem); }
+:dir(rtl) .mp-ftg-switch[data-state="checked"] .mp-ftg-switch-thumb { transform:translateX(-1rem); }
+.mp-ftg-radio-group { display:flex; flex-wrap:wrap; gap:.75rem; }
+.mp-ftg-radio,.mp-ftg-checkbox { accent-color:var(--mp-action-primary); inline-size:1rem; block-size:1rem; }
+.mp-ftg-tabs-list { display:flex; gap:.25rem; border-block-end:1px solid var(--mp-border-default); }
+.mp-ftg-tab { font:inherit; background:transparent; color:var(--mp-foreground-secondary); border:0; border-block-end:2px solid transparent; padding:.5rem .75rem; cursor:pointer; }
+.mp-ftg-tab[data-state="active"] { color:var(--mp-foreground-primary); border-block-end-color:var(--mp-action-primary); }
+.mp-ftg-tab:focus-visible { outline:2px solid var(--mp-focus-ring); outline-offset:-2px; }
+.mp-ftg-tab-panel { padding-block:1rem; }
+.mp-ftg-table-wrap { overflow:auto; border:1px solid var(--mp-border-default); border-radius:var(--mp-radius-surface); background:var(--mp-surface-panel); }
+.mp-ftg-table { width:100%; border-collapse:collapse; }
+.mp-ftg-head { text-align:start; font-weight:500; font-size:.875rem; padding:.5rem .75rem; border-block-end:1px solid var(--mp-border-default); }
+.mp-ftg-cell { padding:.5rem .75rem; border-block-end:1px solid var(--mp-border-subtle); }
+.mp-ftg-row:hover { background:var(--mp-surface-subtle); }
+.mp-ftg-row[data-state="selected"] { background:var(--mp-surface-subtle); }
+.mp-ftg-menu-content { position:absolute; z-index:20; inset-block-start:calc(100% + .25rem); inset-inline-start:0; min-inline-size:10rem; padding:.25rem; border:1px solid var(--mp-border-default); border-radius:var(--mp-radius-control); background:var(--mp-surface-panel); color:var(--mp-foreground-primary); }
+.mp-ftg-menu-content[data-align="end"] { inset-inline-start:auto; inset-inline-end:0; }
+.mp-ftg-menu-item { display:flex; align-items:center; gap:.5rem; width:100%; font:inherit; text-align:start; background:transparent; color:inherit; border:0; border-radius:calc(var(--mp-radius-control) * .75); padding:.375rem .5rem; cursor:pointer; }
+.mp-ftg-menu-item:hover,.mp-ftg-menu-item:focus-visible { background:var(--mp-surface-subtle); outline:none; }
+.mp-ftg-menu-item:disabled { color:var(--mp-foreground-disabled); cursor:not-allowed; }
+.mp-ftg-menu-item[data-variant="destructive"] { color:var(--mp-status-error); }
+.mp-ftg-menu-check { inline-size:1rem; block-size:1rem; border:1px solid var(--mp-border-default); border-radius:.25rem; }
+.mp-ftg-menu-check[data-checked="true"] { background:var(--mp-action-primary); border-color:var(--mp-action-primary); }
+.mp-ftg-menu-label { padding:.375rem .5rem; font-size:.75rem; color:var(--mp-foreground-secondary); }
+.mp-ftg-menu-separator { margin-block:.25rem; border:0; border-block-start:1px solid var(--mp-border-subtle); }
+.mp-ftg-badge { display:inline-flex; align-items:center; padding:.125rem .5rem; border-radius:999px; font-size:.75rem; background:var(--mp-action-primary); color:var(--mp-on-primary); }
+.mp-ftg-badge[data-variant="secondary"] { background:var(--mp-surface-subtle); color:var(--mp-foreground-primary); }
+.mp-ftg-badge[data-variant="outline"] { background:transparent; color:var(--mp-foreground-primary); border:1px solid var(--mp-border-default); }
+.mp-ftg-badge[data-variant="destructive"] { background:var(--mp-action-danger); color:var(--mp-on-primary); }
+.mp-ftg-skeleton { display:block; min-block-size:1rem; border-radius:var(--mp-radius-control); background:var(--mp-surface-subtle); animation:mp-ftg-pulse 1.5s ease-in-out infinite; }
+@keyframes mp-ftg-pulse { 50% { opacity:.5; } }
+@media (prefers-reduced-motion:reduce) { .mp-ftg-skeleton { animation:none; } .mp-ftg-switch-thumb { transition:none; } }
+.mp-ftg-dialog { border:1px solid var(--mp-border-default); border-radius:var(--mp-radius-surface); padding:1.5rem; max-inline-size:min(32rem, calc(100vw - 2rem)); }
+.mp-ftg-dialog-header { display:flex; flex-direction:column; gap:.25rem; margin-block-end:1rem; }
+.mp-ftg-dialog-title { margin:0; font-size:1.125rem; }
+.mp-ftg-dialog-description { margin:0; color:var(--mp-foreground-secondary); }
+.mp-ftg-dialog-footer { display:flex; justify-content:flex-end; gap:.5rem; margin-block-start:1.5rem; }

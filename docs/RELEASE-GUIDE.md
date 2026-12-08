@@ -25,6 +25,11 @@ The owner starts the workflow by hand with a version. Nothing else starts it: no
    API compared with the last published version (`api-report.mjs registry`); the packed archives; the fresh
    independent consumer; the negative controls; the shared-session store; the install from throw-away local
    registries (scope binding and exact pins); the public repository boundary.
+
+   The fresh independent consumer creates a workspace with the packed CLI, generates forms and tables in its app with
+   ftg, and runs the workspace gate, the served routes and the relays. Its app installs ftg the way a generated app
+   does, from the pinned git release of the public FTG-CLI repository; no token is needed. Without network access to
+   GitHub, give it a packed ftg archive instead: `node --import tsx tools/distribution/consumer.mjs --ftg-archive=<absolute path to ftg-<version>.tgz>`.
 3. **The record.** `release.mjs record` writes, for the commit it built, `release.json`, `SHA256SUMS.txt` and the
    draft record `<version>.md` (every archive with its version, SHA-256 and integrity, and the changes from
    `CHANGELOG.md`). `release.mjs dry-run` then runs `npm publish --dry-run` on the first archive of the order of

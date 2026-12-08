@@ -1,0 +1,12 @@
+// This file imports nothing: the API documentation routes and the root layout read it on the server.
+
+type Environment = Readonly<Record<string, string | undefined>>;
+
+/**
+ * Whether the API documentation routes answer: always outside production, and in production only when the
+ * deployment sets `ENABLE_API_DOCS=true`. The navigation shows its link only when this is true, so a production
+ * visitor never meets a link that answers 404.
+ */
+export function apiDocsEnabled(env: Environment = process.env): boolean {
+  return env.NODE_ENV !== 'production' || env.ENABLE_API_DOCS === 'true';
+}

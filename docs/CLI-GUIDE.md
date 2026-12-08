@@ -1,8 +1,13 @@
 # CLI guide
 
-One guide to every command of the MP Frontend tooling. The package `@mpfrontend/ftg-cli` installs one
-executable under two names, `mpfrontend` and `ftg`; both accept every command below. The Nx generators of
-`@mpfrontend/nx-plugin` produce the same files as the matching `mpfrontend create` command.
+One guide to every command of the MP Frontend tooling. The package `@mpfrontend/cli` installs one executable,
+`mpfrontend`. The Nx generators of `@mpfrontend/nx-plugin` produce the same files as the matching
+`mpfrontend create` command.
+
+Until 1.2.0 the package was `@mpfrontend/ftg-cli` and also answered to `ftg`, with `ftg generate` and `ftg check`
+for read models and validators. 2.0.0 retired both. The name `ftg` now belongs to
+[FTG-CLI](https://github.com/sina-developer/FTG-CLI), the separate tool that generates forms, tables and permissions
+from OpenAPI; a generated workspace pins it as a dependency (see [Forms and tables](#forms-and-tables-ftg)).
 
 Run every command from the workspace root with `pnpm exec`. Add `--json` where it is accepted for
 machine-readable output. A command that would write supports `--dry-run`, which lists what it would
@@ -20,8 +25,9 @@ flowchart LR
   APP --> FEATURE[create feature]
   FEATURE --> ROUTE[create route]
   APP --> PACKAGE[create package]
-  APP --> GEN[ftg generate]
-  GEN --> CHECK[pnpm check]
+  APP --> GEN[ftg generate form or table]
+  GEN --> VALIDATE[ftg validate]
+  VALIDATE --> CHECK[pnpm check]
   ROUTE --> CHECK
   PACKAGE --> CHECK
   INIT --> SKILLS[skills install]
@@ -37,7 +43,9 @@ flowchart LR
   `prettier.config.mjs`, `.prettierignore`, a root `tsconfig.base.json` that extends the shared profile, the `check` script, `tools/ci/check.sh` and a GitHub Actions
   workflow), `CODEOWNERS` with placeholder owners, `.agents/skills/README.md` for the workspace's own
   skills, `AGENTS.md`, `CLAUDE.md`, `README.md`, `contracts/README.md`, the design-source record and an `.npmrc`
-  that binds the `@mpfrontend` scope to the public npm registry and saves exact versions.
+  that binds the `@mpfrontend` scope to the public npm registry and saves exact versions. It also writes the
+  product shell, `packages/shell` (see [`mpfrontend create shell`](#mpfrontend-create-shell)), and allows pnpm to
+  build the `ftg` package (`ftg: true` under `allowBuilds` in `pnpm-workspace.yaml`), which every app depends on.
 - **When:** once, to start a consumer repository.
 - **Writes:** only inside the new directory.
 - **Refuses:** an existing destination, including an empty directory or a symlink; a name outside
@@ -45,7 +53,7 @@ flowchart LR
 
 ### `mpfrontend --version`
 
-`mpfrontend --version` (also `ftg --version`)
+`mpfrontend --version`
 
 - **Does:** prints the version of the installed CLI.
 - **When:** to confirm that the installed CLI belongs to the reviewed cohort, before init or an upgrade.
@@ -57,19 +65,41 @@ flowchart LR
 Every generator below validates its names (`^[a-z][a-z0-9-]{1,48}$`), refuses an existing destination,
 and formats what it writes with the workspace's own Prettier configuration when the workspace has one.
 
+### `mpfrontend create shell`
+
+`mpfrontend create shell [--dry-run] [--json]`
+
+- **Does:** writes the product shell package `packages/shell` (`@<scope>/shell`, the scope taken from the root
+  `package.json` name). It exports `<ProductDocument>`, which renders `<html>` with `lang`, `dir`, `data-brand` and
+  `data-mode`, `<body>`, the client providers, `AppFrame`, `AppHeader` and `Navigation`, and the preference
+  controls; `readPreferences` and `browserPreferences`; `@<scope>/shell/config` with the locale registry, the
+  preference cookie and the brand list; and `@<scope>/shell/theme.css`, the product theme. The shell tests with
+  Vitest and has a `catalog-check` target.
+- **When:** once, in a workspace created before 2.0.0; `mpfrontend init` writes the shell itself.
+- **Writes:** only `packages/shell`.
+- **Refuses:** a directory without a root `package.json` with a name (`WORKSPACE_ROOT_REQUIRED`); an existing
+  `packages/shell` (`DESTINATION_EXISTS`); a scope that is not a valid npm scope.
+
 ### `mpfrontend create app` and `nx g @mpfrontend/nx-plugin:application`
 
 `mpfrontend create app --name <name> --directory apps/<name> [--dry-run]`
 
-- **Does:** creates a Next.js app with the quality targets (`format`, `format:check`, `lint`, `test`),
-  `ftg-generate`, `generated-check`, `catalog-check`, `design-verify`, `build`, `typecheck`, `dev` and
-  `start`; a catalog example made by the
-  feature and route generators (a list route `/catalog` and a detail route `/catalog/[position]`); a
-  `preferences` feature; `.env.example` with variable names only; and `docs/overview.md` and
-  `docs/api-contracts.md`.
+- **Does:** creates a Next.js app over the workspace's shell with the targets `ftg-validate`, `design-verify`,
+  `catalog-check`, `format`, `format:check`, `lint`, `test` (Vitest), `build`, `typecheck`, `runtime-assets`,
+  `dev` and `start`. Its `src/app/layout.tsx` reads the preference cookie and renders `<ProductDocument>` with the
+  app's navigation (`src/config/navigation.ts`); `global-error.tsx` renders the same document. `globals.css` holds
+  imports only, `src/theme/theme.css` imports the shell's theme and `src/theme/config.ts` re-exports its brands.
+  The home route `/` is a plain screen. The app depends on `ftg`, pinned to `github:sina-developer/FTG-CLI#v0.17.0`;
+  FTG-CLI is a public repository, so `pnpm install` needs no token. The app is
+  ready for ftg: `ftg.config.ts` (kit `custom`, import path
+  `@mpfrontend/ui/ftg`, labels in `src/ftg/labels`), `src/ftg/` (`ftg.ui.ts`, `ftg-provider.tsx` with `FtgRoot`,
+  `request.ts`, `permissions.ts` that bridges ftg permissions to the MP access snapshot,
+  `apis/core/conventions.ts`, `registry/index.ts`) and the relay route `src/app/api/core/[...path]/route.ts`. It
+  also writes `.env.example` with variable names only, and `docs/overview.md` and `docs/api-contracts.md`.
 - **When:** for each independently deployable app.
 - **Writes:** only inside the new app directory.
-- **Refuses:** an existing destination; an invalid name.
+- **Refuses:** an existing destination; an invalid name; a workspace without `packages/shell`
+  (`APP_PREREQUISITE_MISSING:packages/shell`): run `mpfrontend create shell` first.
 - **Does not create:** folders that would start empty. Create each one with its first file, as the app's
   `docs/overview.md` lists them:
 
@@ -89,28 +119,22 @@ and formats what it writes with the workspace's own Prettier configuration when 
 
 ### `mpfrontend create feature` and `nx g @mpfrontend/nx-plugin:feature`
 
-`mpfrontend create feature --app <app-directory> --name <feature> [--resource <ftg-resource>] [--dry-run] [--json]`
+`mpfrontend create feature --app <app-directory> --name <feature> [--dry-run] [--json]`
 
-- **Does:** creates `src/features/<feature>/` with `ui/`, `model/`, `hooks/`, `api/`, `utils/` and an
-  `index.ts` public entry, each with a small working file and tests, and a catalog per app locale in
-  `model/messages/`, with the default locale's catalog as the base; every locale other than the default
-  starts with the default text and is listed under `untranslated` in the output. The application
-  template registers English only; a product adds or replaces locales in its own registry. Without
-  `--resource` it is a screen feature: a view that emits intent, a hook that holds the workflow state, a
-  model of its transitions, a cancellable and time-bounded request boundary and a helper; its request is
-  unbound until the app binds it to a generated contract adapter. With `--resource` it is a list feature
-  over a read that the app's `ftg.config.json` selects: a list whose page and filters are URL state and
-  whose pages are read under the access scope, a detail screen, the shared entity in
-  `src/entities/<resource>/` with the list protocol of the operation and its contract test, the server
-  boundary in `src/api/server/<resource>.ts` and the app's read route `src/app/api/<resource>/route.ts`.
+- **Does:** creates a screen feature, `src/features/<feature>/`, with `ui/`, `model/`, `hooks/`, `api/`, `utils/`
+  and an `index.ts` public entry, each with a small working file and Vitest tests, and a catalog per locale in
+  `model/messages/`, with the default locale's catalog as the base; every locale other than the default starts
+  with the default text and is listed under `untranslated` in the output. The locales come from the registry that
+  the app's `src/config/app.ts` re-exports from the shell. The feature holds a view that only renders and emits
+  intent, a hook that holds the workflow state, a model of its transitions, a cancellable and time-bounded
+  request boundary and a helper. Forms and tables are not made here: `ftg generate form|table` writes them into
+  a feature.
 - **When:** for each new user workflow of an app.
-- **Writes:** the feature directory; the entity, the server boundary and the read route only when they do not
-  exist yet. An existing one is kept and listed under `kept`.
-- **Refuses:** an existing feature directory; an invalid name; an unknown app; an app whose
-  `src/config/app.ts` has no locale registry with an explicit `defaultLocale`
-  (`APP_PREREQUISITE_MISSING:src/config/app.ts locale registry`); an app without `@mpfrontend/app-layout`;
-  a resource that `ftg.config.json` does not select or selects without an `operationId`; a list feature in an
-  app without `src/config/app.ts` and `src/config/server.ts`.
+- **Writes:** the feature directory only.
+- **Refuses:** an existing feature directory; an invalid name; an unknown app; an app whose locale registry
+  cannot be read, in its own `src/config/app.ts` or in the shell it re-exports
+  (`APP_PREREQUISITE_MISSING:src/config/app.ts locale registry`); an app without `@mpfrontend/app-layout`.
+  The `--resource` option and list features were removed in 2.0.0; a list is an ftg table.
 
 Code outside the feature imports only its `index.ts`; the lint rule `mpfrontend/public-entry` refuses a
 deeper import, and the same rule applies to `src/entities/<entity>/`.
@@ -142,28 +166,26 @@ deeper import, and the same rule applies to `src/entities/<entity>/`.
 - **Refuses:** an existing destination; a directory other than `packages/<name>`; a runtime other than
   the three above; a workspace without a root `package.json`.
 
-## Contracts
+## Forms and tables (ftg)
 
-### `ftg generate`
+`ftg` is the binary of the `ftg` package ([FTG-CLI](https://github.com/sina-developer/FTG-CLI)), not of
+`@mpfrontend/cli`. Its own README and its `ftg skill` command are the reference; this section lists what an MP
+Frontend app uses. Run it inside an app (`cd apps/<app>`) or pass `--cwd apps/<app>`.
 
-`ftg generate --config apps/<app>/ftg.config.json [--dry-run] [--json]`
+| Command | Does |
+|---|---|
+| `ftg generate form --from <spec> --operation <id>` | Writes a form for an OpenAPI operation into the feature that owns it, with its Vitest test |
+| `ftg generate table --from <spec> --operation <id> --features <list>` | Writes a table (paging, sorting, filters, row actions) for a list operation into its feature, with its Vitest test; it replaces the 1.x list features |
+| `ftg access` | Manages the permissions of generated forms and tables; the app's `src/ftg/permissions.ts` reads them from the MP access snapshot |
+| `ftg validate` | Checks the configuration and the generated files against the contract; the app's `ftg-validate` target runs `pnpm exec ftg validate --cwd apps/<app> --json` |
+| `ftg preview` | Opens a generated form in the browser with the app's components and theme |
+| `ftg doctor` | Checks that everything is installed, wired and up to date, and names the fix of each problem |
+| `ftg api diff` | Lists what changed in the API since the forms and tables were generated |
+| `ftg skill` | Installs ftg's own AI skill in `.claude/skills/ftg/` |
+| `ftg init`, `ftg create` | Not needed in an app that `mpfrontend create app` wrote: it already has `ftg.config.ts` and `src/ftg/`, as `ftg init --kit custom --ui @mpfrontend/ui/ftg` would write them |
 
-- **Does:** reads the captured OpenAPI contract and writes models, standalone validators and field
-  metadata of the selected reads and requests into the configured output (the template uses
-  `src/api/generated/<contract>`; an existing app's feature-local output stays valid).
-- **When:** after the captured contract or `ftg.config.json` changes; the app `build` target runs it.
-- **Writes:** only its declared output files and their manifest.
-- **Refuses:** an unsupported or ambiguous contract profile; external references; an output outside the
-  configuration root or through a symlink; an authored file in the output; a concurrent writer.
-
-### `ftg check`
-
-`ftg check --config apps/<app>/ftg.config.json [--json]`
-
-- **Does:** regenerates in memory and compares with the checked-in output.
-- **When:** in every review and CI run; the `generated-check` target runs it.
-- **Writes:** nothing.
-- **Refuses:** drift (exit `3`), and the same inputs as `ftg generate`.
+The app's kit is `custom`, so ftg never runs the shadcn CLI: table primitives missing from `ftg.ui.ts` are reported,
+not installed.
 
 ### `mpfrontend catalog check`
 
@@ -217,7 +239,7 @@ either mode: with the source `none` it passes and reports `"source":"none","stat
 | `design check --binding <file>` | Verifies outputs against the accepted baseline | Nothing | No accepted baseline; drift |
 
 Run them in that order when a reviewed design export changes; see the
-[design synchronization contract](../packages/ftg-cli/DESIGN-SYNC.md). They never call or change Figma.
+[design synchronization contract](../packages/cli/DESIGN-SYNC.md). They never call or change Figma.
 
 ## Agent skills
 
@@ -243,7 +265,7 @@ CLI prepares.
 
 | Command | Does |
 |---|---|
-| `pnpm check` | The format check, then `lint`, `typecheck`, `test`, `build`, `generated-check` and `catalog-check` of every project |
+| `pnpm check` | The format check, then `lint`, `typecheck`, `test`, `build`, `ftg-validate` and `catalog-check` of every project |
 | `pnpm format` / `pnpm format:check` | Formats or checks the whole workspace |
-| `pnpm exec nx run <project>:<target>` | One target: `format`, `format:check`, `lint`, `test`, `typecheck`, `build`, `ftg-generate`, `generated-check`, `catalog-check` |
+| `pnpm exec nx run <project>:<target>` | One target. An app has `ftg-validate`, `design-verify`, `catalog-check`, `format`, `format:check`, `lint`, `test`, `build`, `typecheck`, `runtime-assets`, `dev` and `start`; the shell has `build`, `typecheck`, `format`, `format:check`, `lint`, `test` and `catalog-check` |
 | `sh tools/ci/check.sh` | The CI-neutral gate: a frozen install, then the uncached check |

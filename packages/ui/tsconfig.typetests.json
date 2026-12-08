@@ -4,5 +4,5 @@
     "noEmit": true,
     "jsx": "react-jsx"
   },
-  "include": ["tests/types.check.ts"]
+  "include": ["tests/types.check.ts", "tests/ftg-contract.check.ts"]
 }

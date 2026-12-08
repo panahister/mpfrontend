@@ -1,6 +1,21 @@
-import { redirect } from 'next/navigation';
+import { PageFrame } from '@mpfrontend/app-layout';
+import { Card } from '@mpfrontend/ui';
 
-/** The home route opens the catalog list screen. */
-export default function Home() {
-  redirect('/catalog');
+import { appMessages } from '@/i18n';
+import { requestLocale } from '@/i18n/server';
+
+/**
+ * The home route. Screens are features: `mpfrontend create feature` and `create route` for a screen of your own,
+ * `ftg generate form|table` for forms and tables from the API contract.
+ */
+export default async function Home() {
+  const t = appMessages.translator(await requestLocale());
+
+  return (
+    <PageFrame title={t('homeTitle')}>
+      <Card>
+        <p>{t('homeIntro')}</p>
+      </Card>
+    </PageFrame>
+  );
 }

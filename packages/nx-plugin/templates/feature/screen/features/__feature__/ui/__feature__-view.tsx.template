@@ -1,7 +1,12 @@
 import { PageFrame } from '@mpfrontend/app-layout';
 import { Button, Card } from '@mpfrontend/ui';
-import type { __Feature__Status } from '../model/__feature__';
-import { messages } from '../model/messages';
+
+import type { __Feature__Status } from '@/features/__feature__/model/__feature__';
+import { messages } from '@/features/__feature__/model/messages';
+import {
+  is__Feature__Busy,
+  status__Feature__Message,
+} from '@/features/__feature__/utils/__feature__';
 
 type Props = Readonly<{
   status: __Feature__Status;
@@ -10,28 +15,23 @@ type Props = Readonly<{
   onStart: () => void;
 }>;
 
-/** The view renders the state it is given and emits the start intent; it holds no workflow state. */
+/** The view renders the state it is given and emits the start intent; it holds no workflow state or logic. */
 export function __Feature__View({ status, available, language, onStart }: Props) {
   const t = messages.translator(language);
-  const message = !available
-    ? t('unbound')
-    : status === 'done'
-      ? t('done')
-      : status === 'failed'
-        ? t('failed')
-        : '';
+  const message = status__Feature__Message(status, available);
+
   return (
     <PageFrame title={t('title')}>
       <Card>
         <Button
           onClick={onStart}
           restricted={!available}
-          loading={status === 'running'}
+          loading={is__Feature__Busy(status)}
           loadingLabel={t('running')}
         >
           {t('run')}
         </Button>
-        <p role={status === 'failed' ? 'alert' : 'status'}>{message}</p>
+        <p role={status === 'failed' ? 'alert' : 'status'}>{message ? t(message) : ''}</p>
       </Card>
     </PageFrame>
   );
