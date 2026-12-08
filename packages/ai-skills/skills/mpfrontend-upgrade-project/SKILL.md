@@ -71,7 +71,7 @@ the nx-plugin README; never put the product's text into MP Frontend.
    `pnpm exec vitest run`. Framework packages keep `node:test`.
 6. Add `ftg: true` under `allowBuilds` and the `ftg` dependency (`github:sina-developer/FTG-CLI#v0.17.0`) and its
    peers to each app, copy the template's `ftg.config.ts`, `src/ftg/` and relay route, and mount `FtgRoot`. FTG-CLI
-   is a private repository: ask the user to grant read access to every machine and CI runner; never embed a token.
+   is a public repository: installing needs no token, so never add one.
 7. Delete `ftg.config.json`, the generated read models and validators, their manifest and `.ftg-write.lock`, and
    replace the old generation and drift targets with `ftg-validate`. Rebuild each list feature with
    `ftg generate table` and each request form with `ftg generate form`, then limit them with `ftg access`.

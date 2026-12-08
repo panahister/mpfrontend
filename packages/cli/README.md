@@ -41,7 +41,7 @@ access/modify Figma, deploy, publish or configure protected runtime authority. T
 sequence; a scaffold/build is not production acceptance. The packages come from the public npm registry; without
 registry access, a workspace installs the archives of a release through pnpm overrides, as the
 [release guide](https://github.com/panahister/mpfrontend/blob/main/docs/RELEASE-GUIDE.md#the-offline-path) describes. The `ftg` dependency
-of each app comes from a private git repository, so installing needs read access to FTG-CLI.
+of each app comes from the public FTG-CLI git repository, pinned to a release tag.
 
 `create shell` writes `packages/shell` into a workspace created before 2.0.0 and refuses a workspace that already
 has one. `create app` refuses a workspace without it. `create feature` writes screen features only; the

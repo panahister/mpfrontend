@@ -90,7 +90,7 @@ and formats what it writes with the workspace's own Prettier configuration when 
   app's navigation (`src/config/navigation.ts`); `global-error.tsx` renders the same document. `globals.css` holds
   imports only, `src/theme/theme.css` imports the shell's theme and `src/theme/config.ts` re-exports its brands.
   The home route `/` is a plain screen. The app depends on `ftg`, pinned to `github:sina-developer/FTG-CLI#v0.17.0`;
-  FTG-CLI is a private repository, so `pnpm install` needs read access to it on every machine and in CI. The app is
+  FTG-CLI is a public repository, so `pnpm install` needs no token. The app is
   ready for ftg: `ftg.config.ts` (kit `custom`, import path
   `@mpfrontend/ui/ftg`, labels in `src/ftg/labels`), `src/ftg/` (`ftg.ui.ts`, `ftg-provider.tsx` with `FtgRoot`,
   `request.ts`, `permissions.ts` that bridges ftg permissions to the MP access snapshot,

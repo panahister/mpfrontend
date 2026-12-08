@@ -53,7 +53,7 @@ packages. The plan is `docs/ROADMAP-2.0.md`.
   (ftg permissions from the MP access snapshot), `apis/core/conventions.ts` and `registry/index.ts`; the relay route
   `src/app/api/core/[...path]/route.ts`; `src/config/navigation.ts`; and the target `ftg-validate`. Apps test with
   Vitest 5, Testing Library and jsdom. The workspace allows pnpm to build ftg (`allowBuilds`, `ftg: true`).
-  FTG-CLI is a private repository: machines and CI need read access to it.
+  FTG-CLI is a public repository; installing needs no token.
 - **Workspace configuration.** New options `appThemeFiles` and `viewFiles`, new exports `defaultAppThemeFiles`,
   `defaultViewFiles` and `VIEW_LIMITS`.
 - **Absolute imports and blank lines.** Lint fails on a relative import under `src/` (`mpfrontend/absolute-imports`:
@@ -116,7 +116,7 @@ Do the steps in order and run `pnpm check` at the end. The `mpfrontend-upgrade-p
 7. **Add ftg.** Add `ftg: true` under `allowBuilds` in `pnpm-workspace.yaml`, add `"ftg":
    "github:sina-developer/FTG-CLI#v0.17.0"` and its peers (`react-hook-form`, `@tanstack/react-table`) to each app,
    and copy the template's `ftg.config.ts`, `src/ftg/` and `src/app/api/core/[...path]/route.ts`, then mount `FtgRoot`
-   in the layout. Grant every machine and CI runner read access to FTG-CLI.
+   in the layout.
 8. **Replace generated reads and list features.** Delete `ftg.config.json`, the generated output (for example
    `src/api/generated/`), its manifest and `.ftg-write.lock`, and the `ftg-generate` and `generated-check` targets; add
    the `ftg-validate` target. Rebuild each list feature with `ftg generate table` and each form with

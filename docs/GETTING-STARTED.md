@@ -12,7 +12,7 @@ foundation itself.
 - Node.js `24.19.0`
 - pnpm `11.25.0`
 - Docker for the Redis-backed session integration gate
-- For a generated workspace: read access to the private repository
+- For a generated workspace: network access to the public repository
   [sina-developer/FTG-CLI](https://github.com/sina-developer/FTG-CLI), from which `pnpm install` takes the `ftg`
   dependency
 

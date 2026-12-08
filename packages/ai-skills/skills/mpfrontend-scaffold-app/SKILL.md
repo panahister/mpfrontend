@@ -36,8 +36,7 @@ recorded choice but neither imports a snapshot nor approves a baseline.
 
 Place an approved contract at `contracts/openapi/presentation/<app>/openapi.json` as `contracts/README.md`
 says; never fabricate business fields. Every app depends on the `ftg` package, pinned to
-`github:sina-developer/FTG-CLI#v0.17.0`, a private git repository: the machine and CI need read access to it,
-which is the user's to grant. Install dependencies and validate a frozen install, then run the app's actual Nx
+`github:sina-developer/FTG-CLI#v0.17.0`, a public git repository: installing needs no token. Install dependencies and validate a frozen install, then run the app's actual Nx
 `build`, `typecheck`, `test` and `ftg-validate` targets uncached.
 
 Create app writes a plain home route, the app's navigation in `src/config/navigation.ts`, the ftg wiring

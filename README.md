@@ -37,7 +37,7 @@ product ownership, or human review to generators or AI agents.
 > ([Versioning](#versioning)). Its fifteen packages share one version and are released to the public npm registry under
 > `@mpfrontend` by a release workflow, with npm provenance; every build compares the API with the last published
 > archives. Forms, tables and their permissions come from `ftg` ([FTG-CLI](https://github.com/sina-developer/FTG-CLI)),
-> a private git dependency of every generated workspace. Start a product with the
+> a public git dependency of every generated workspace. Start a product with the
 > [Quick start](#quick-start-a-new-product-workspace); a 1.x workspace follows [Upgrading from 1.x](#upgrading-from-1x). The
 > [Tiffin reference](https://github.com/panahister/mpfrontend-tiffin-reference) still uses its own vendored,
 > hash-checked development cohort until it moves to a published 1.x version. See [Maturity and scope](#maturity-and-scope) for what a
@@ -118,8 +118,7 @@ design tool. Use `--design-source existing` when your product already owns an ap
 `init` also writes the product shell, `packages/shell`: the document, providers, preference controls, locales, brands
 and theme that every app renders. `pnpm check` runs formatting, lint, type checks, tests, builds, `ftg-validate` and the
 catalog check of every project. Forms and tables come from `ftg` (FTG-CLI), which every app pins as
-`github:sina-developer/FTG-CLI#v0.17.0`. It is a private repository, so `pnpm install` on a developer machine and in CI
-needs read access to it. Supply your approved OpenAPI contract as the workspace's `contracts/README.md` says, then run
+`github:sina-developer/FTG-CLI#v0.17.0`, a public repository, so `pnpm install` needs no token. Supply your approved OpenAPI contract as the workspace's `contracts/README.md` says, then run
 `ftg generate form` or `ftg generate table` inside an app. The workspace's own README lists the next steps (features,
 routes, shared packages, the optional design source and AI procedures), and the [CLI guide](docs/CLI-GUIDE.md)
 describes every command.
@@ -333,7 +332,7 @@ reviewable contract surface so product engineers can implement the behavior that
 |---|---|---|
 | Workspace scaffolding | New pnpm/Nx workspace with a product shell package; application, feature, route, shell and shared-package generators with explicit design-source mode; see the [CLI guide](docs/CLI-GUIDE.md) | Refuses existing or symlink destinations; does not install dependencies, initialize Git, or deploy |
 | Workspace quality profile | Shared formatter, lint and TypeScript configuration; module boundaries, raw-colour and hand-written-CSS rules, imports-only global entry and app theme files, complexity and function-length limits for `ui/` files; a workspace `check` and a CI-neutral gate | Rules cover literals and stylesheets, not colours computed at run time |
-| Forms and tables from OpenAPI | `ftg` (FTG-CLI) wired into every app: `ftg generate form`, `ftg generate table`, `ftg access`, `ftg validate`, drawn with `@mpfrontend/ui/ftg` | ftg is a private git dependency pinned to a tag; what it supports is documented in its own repository |
+| Forms and tables from OpenAPI | `ftg` (FTG-CLI) wired into every app: `ftg generate form`, `ftg generate table`, `ftg access`, `ftg validate`, drawn with `@mpfrontend/ui/ftg` | ftg is a public git dependency pinned to a tag; what it supports is documented in its own repository |
 | UI foundation | Product-neutral interaction primitives, semantic tokens, Tailwind v4 integration, composable React UI, and a shared application frame | No product theme, icons, typography, or screen ownership |
 | Internationalization | English built in; left to right and right to left as a base capability: a locale registry where a product registers its own locales with direction and digits, typed ICU catalogs and their check, and allowlisted Accept-Language negotiation | Every other language, its copy and its locale QA belong to the product's own repository |
 | Access presentation | Capability, field, and record visibility plus stale-authority fences | Not backend authorization |
@@ -349,7 +348,7 @@ Since 2.0.0, forms, tables and their permissions come from `ftg`, the CLI of
 [FTG-CLI](https://github.com/sina-developer/FTG-CLI). MP Frontend's own generator, which also answered to `ftg`, is
 retired. Every generated app pins `ftg` as `github:sina-developer/FTG-CLI#v0.17.0`, and the workspace allows pnpm to
 build it (`ftg: true` under `allowBuilds`).
-The repository is private, so every machine and CI runner that installs the workspace needs read access to it.
+The repository is public, so installing the workspace needs no token.
 
 Every app that `mpfrontend create app` writes is ready for ftg:
 
@@ -697,7 +696,7 @@ production-certified platform.
 - A public MP Frontend Figma Community library.
 - Automatic Figma extraction, watching, mutation, or publication.
 - Arbitrary OpenAPI support or automatic screen generation.
-- `ftg` on the public npm registry: it is a private git dependency, so a 2.0.0 workspace needs read access to FTG-CLI.
+- `ftg` on the public npm registry: a 2.0.0 workspace installs it from the public FTG-CLI git repository.
 - Production HA, TLS/key custody, multi-region failover, or load qualification.
 - Formal accessibility certification across a complete product matrix.
 - Independent production security approval.

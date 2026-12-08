@@ -51,12 +51,7 @@ jobs:
         run: pnpm exec nx run-many -t lint typecheck test build api-check --skip-nx-cache
       - name: Portable packed-package gate
         run: pnpm pack:local
-      # A generated app installs ftg from the private FTG-CLI repository (a pinned git release): the consumer check
-      # needs read access to it, from a token with read access to that repository stored as the FTG_CLI_TOKEN secret.
-      - name: Read access to FTG-CLI
-        env:
-          FTG_CLI_TOKEN: ${{ secrets.FTG_CLI_TOKEN }}
-        run: git config --global url."https://x-access-token:${FTG_CLI_TOKEN}@github.com/sina-developer/FTG-CLI".insteadOf "https://github.com/sina-developer/FTG-CLI"
+      # A generated app installs ftg from the public FTG-CLI repository (a pinned git release); no token is needed.
       - name: Fresh independent Nx consumer
         run: pnpm exec nx run distribution:consumer-check
       - name: Verification inventory

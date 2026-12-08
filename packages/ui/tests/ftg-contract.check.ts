@@ -1,6 +1,6 @@
 // Compiled by the typecheck target, never run. The UI contract of the `ftg` package (FTG-CLI 0.16.0,
-// src/core/ui-contract.ts, UI_CONTRACT_VERSION 1), copied as it is: ftg is a private git package, so this
-// repository does not install it. When ftg raises UI_CONTRACT_VERSION, copy the new contract here.
+// src/core/ui-contract.ts, UI_CONTRACT_VERSION 1), copied as it is: the framework packages do not depend on
+// ftg, so this repository does not install it. When ftg raises UI_CONTRACT_VERSION, copy the new contract here.
 import type { ChangeEvent, ClipboardEvent, ComponentType, CSSProperties, FocusEvent, KeyboardEvent, ReactNode } from "react";
 type Common = {
   id?: string;

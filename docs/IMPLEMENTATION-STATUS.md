@@ -17,7 +17,7 @@ of the next section are those of the 1.2.0 cohort, and nothing below claims a 2.
 | `@mpfrontend/ftg-core` removed; `ListProtocol`, `ListState`, `ListSort`, `checkListProtocol`, `listSearchParams` and `listPage` in `@mpfrontend/data-react/shared` | Implemented |
 | `@mpfrontend/ui/ftg`: every primitive of ftg's UI contract, native elements with MP tokens and keyboard support, typed structurally | Implemented |
 | Base element rules in an `@layer base` of `@mpfrontend/ui/styles.css` | Implemented |
-| `ftg` pinned as `github:sina-developer/FTG-CLI#v0.17.0`, `allowBuilds` `ftg: true`; app template ready for ftg (`ftg.config.ts`, `src/ftg/`, relay route `src/app/api/core/[...path]/route.ts`, target `ftg-validate`) | Implemented; ftg is a private git dependency |
+| `ftg` pinned as `github:sina-developer/FTG-CLI#v0.17.0`, `allowBuilds` `ftg: true`; app template ready for ftg (`ftg.config.ts`, `src/ftg/`, relay route `src/app/api/core/[...path]/route.ts`, target `ftg-validate`) | Implemented; ftg is a public git dependency |
 | Product shell `packages/shell` from `mpfrontend init` and `mpfrontend create shell`; app layout renders `<ProductDocument>` | Implemented |
 | `globals.css` and an app's theme files hold imports only (lint mode `imports-only`, blocks `mpfrontend/global-style-entry` and `mpfrontend/app-theme`) | Implemented |
 | Complexity 8 and 80 lines per function in `ui/` files (block `mpfrontend/views`) | Implemented |
@@ -148,8 +148,8 @@ the reference and backend repositories; it is not inferred from the reusable pac
 - Run dependency audit and remote GitHub CI for the published commit.
 - Complete production TLS, key custody, HA Redis, multi-region/failover, and load acceptance.
 - Complete formal accessibility testing across the supported component and screen matrix.
-- Decide whether `ftg` is published to the npm registry. Until then a 2.0.0 workspace depends on a private git
-  repository, and its machines and CI need read access to FTG-CLI.
+- Decide whether `ftg` is published to the npm registry. Until then a 2.0.0 workspace installs it from the public
+  FTG-CLI git repository, which needs network access to GitHub.
 - Recompute and record the 2.0.0 evidence (the complete gate, fifteen archives, the packed consumer with the shell and
   ftg, the negative controls).
 - Obtain independent security review for any production deployment.

@@ -61,8 +61,8 @@ A project with its own UI kit can use ftg without shadcn. Backward compatible: n
 
 ## Not in this release
 
-- Publishing ftg to npm. It stays a private git dependency, so a workspace's machine and CI need read access
-  to FTG-CLI. A public 2.0.0 depends on that decision before it can be released to everyone.
+- Publishing ftg to npm. It stays a git dependency of the public FTG-CLI repository (public since Dec 8, 2026), so
+  installing needs network access to GitHub but no token.
 - Migrating existing 1.x catalog features to FTG tables automatically. The upgrade guide gives the steps.
 
 ## Status (Dec 1, 2026)
@@ -105,8 +105,8 @@ Where the result differs from the plan above:
 table and two forms from a synthetic contract, the workspace gate, the served pages and generated routes, the
 `/api/core` and transfer relays, lint and catalog negative controls (app theme token and view complexity included),
 ftg drift refused and repaired with overrides kept, and a right-to-left-only product set in the shell registry. Its
-app installs ftg from the git release; `--ftg-archive=<path>` uses a packed archive instead. Both workflows give git
-read access to FTG-CLI from the `FTG_CLI_TOKEN` secret.
+app installs ftg from the git release; `--ftg-archive=<path>` uses a packed archive instead. FTG-CLI is public, so
+the workflows need no token.
 
 On Linux (WSL, Node 24.19.0, pnpm 11.25.0): the consumer check passes with the ftg 0.16.0 archive,
 `pnpm check --skip-nx-cache` passes, and every negative control fails as expected. The consumer check has not run in
@@ -155,6 +155,4 @@ Fixes for the senior front-end review of the generated app, shell and feature:
 
 ### Not done
 
-- The `FTG_CLI_TOKEN` secret must be created in the repository settings before CI and the release workflow can pass.
-- Publication. ftg is a private git dependency: a public 2.0.0 needs ftg on a registry, or every consumer needs read
-  access to FTG-CLI.
+- Publication of ftg to npm (optional now that FTG-CLI is public: consumers install it from the git tag).
