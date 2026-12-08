@@ -48,14 +48,41 @@ packages. The plan is `docs/ROADMAP-2.0.md`.
   app's `ftg.ui.ts` checks it with `satisfies FtgUiContract`. The base element rules (box sizing, body, links, form
   controls, focus ring) are in an `@layer base` at the top of `@mpfrontend/ui/styles.css`.
 - **Application template.** Every app is ready for ftg: the dependency `ftg`, pinned to
-  `github:sina-developer/FTG-CLI#v0.16.0`; `ftg.config.ts` (kit `custom`, import path `@mpfrontend/ui/ftg`, labels in
-  `src/ftg/labels`); `src/ftg/` with `ftg.ui.ts`, `ftg-provider.tsx` (`FtgRoot`), `request.ts`, `permissions.ts`
+  `github:sina-developer/FTG-CLI#v0.17.0`; `ftg.config.ts` (kit `custom`, import path `@mpfrontend/ui/ftg`, labels in
+  `src/ftg/labels`, `importStyle: 'alias'`); `src/ftg/` with `ftg.ui.ts`, `ftg-provider.tsx` (`FtgRoot`), `request.ts`, `permissions.ts`
   (ftg permissions from the MP access snapshot), `apis/core/conventions.ts` and `registry/index.ts`; the relay route
   `src/app/api/core/[...path]/route.ts`; `src/config/navigation.ts`; and the target `ftg-validate`. Apps test with
   Vitest 5, Testing Library and jsdom. The workspace allows pnpm to build ftg (`allowBuilds`, `ftg: true`).
   FTG-CLI is a private repository: machines and CI need read access to it.
 - **Workspace configuration.** New options `appThemeFiles` and `viewFiles`, new exports `defaultAppThemeFiles`,
   `defaultViewFiles` and `VIEW_LIMITS`.
+- **Absolute imports and blank lines.** Lint fails on a relative import under `src/` (`mpfrontend/absolute-imports`:
+  `@/…` in an app, `#src/…` in a package), on imports outside their two groups, packages then the project's own
+  with one blank line between (`mpfrontend/import-groups`), and on missing blank lines around blocks
+  (`@stylistic/padding-line-between-statements` with the exported `spacingRules`). All three are fixed by
+  `eslint --fix`, which every project's `format` target now runs after Prettier. Apps get the `@/*` tsconfig alias
+  (and the Vitest alias); the shell and generated packages get `#src/*` in package.json `imports` and tsconfig
+  `paths`. `mpfrontend/public-entry` and the catalog check resolve absolute imports as they resolve relative ones.
+  Every template and generator writes absolute imports and the blank lines, and ftg 0.17.0 writes absolute imports.
+- **ftg colour roles.** `@mpfrontend/ui/tailwind.css` maps the shadcn colour names ftg's own markup uses
+  (`text-muted-foreground`, `text-destructive`, `bg-popover`, `bg-accent`, `ring-ring`, …) to MP tokens in an inline
+  Tailwind theme. Before, those classes compiled to nothing in a generated app, so ftg's error and helper text,
+  pop-up lists and chips had no colours of their own.
+- **Figma coverage checklist.** `docs/FIGMA-FTG-COVERAGE.md`, generated from ftg's source by
+  `node tools/design/figma-coverage.mjs`: the variants and states a Figma library needs for every primitive of ftg's
+  UI contract, the colour roles and their tokens, and what each input type and table part is made of.
+- **Template review fixes.** Generated apps send security headers on every response (a Content Security Policy,
+  `nosniff`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`, `Cross-Origin-Opener-Policy`) from
+  `next.config.mjs`. The API documentation is linked only where it answers (`apiDocsEnabled()` in
+  `src/config/docs.ts`, shared by the navigation and the three documentation routes). ftg permissions report a
+  missing, invalid or expired snapshot as `error`, so a form or table shows its denied state instead of loading
+  forever. `coreRequest` aborts a call after 10 seconds. The shell's access reload throws on an answer that is not a
+  success, so the snapshot in use is kept, and `ProductDocument`'s `access` is typed `PageAccess | null`. The
+  server reads the visitor's preferences in one place (`requestPreferences()` and `requestLocale()` in
+  `src/i18n/server.ts`). The generated feature hook keeps "in progress" in a ref, so a double click starts one run,
+  and has its own tests. The header folds language, brand and appearance into one Preferences menu; the brand choice
+  shows only when the product approves more than one brand, with catalog names. The global error page logs the error
+  and shows its digest.
 - **Conventions.** Logic leaves components: plain logic to `utils/` or `model/`, React logic to `hooks/`, components
   only render and emit events. The rule and its review checklist are in the frontend conventions, the architecture
   guide, the workspace `AGENTS.md` and the `mpfrontend-implement-feature` procedure. The architecture guide states
@@ -87,7 +114,7 @@ Do the steps in order and run `pnpm check` at the end. The `mpfrontend-upgrade-p
    target to `pnpm exec vitest run` (with `cwd` the app). Rewrite `node:test` tests as Vitest tests; a server test
    starts with `// @vitest-environment node`.
 7. **Add ftg.** Add `ftg: true` under `allowBuilds` in `pnpm-workspace.yaml`, add `"ftg":
-   "github:sina-developer/FTG-CLI#v0.16.0"` and its peers (`react-hook-form`, `@tanstack/react-table`) to each app,
+   "github:sina-developer/FTG-CLI#v0.17.0"` and its peers (`react-hook-form`, `@tanstack/react-table`) to each app,
    and copy the template's `ftg.config.ts`, `src/ftg/` and `src/app/api/core/[...path]/route.ts`, then mount `FtgRoot`
    in the layout. Grant every machine and CI runner read access to FTG-CLI.
 8. **Replace generated reads and list features.** Delete `ftg.config.json`, the generated output (for example
@@ -98,6 +125,16 @@ Do the steps in order and run `pnpm check` at the end. The `mpfrontend-upgrade-p
    `prettier --check . && nx run-many -t lint typecheck test build ftg-validate catalog-check`, run
    `pnpm exec mpfrontend skills update` if procedures are installed, then run `pnpm install` and `pnpm check`. Lint
    now names any logic left in `ui/` components that exceeds the view limits: move it to `utils/` or `hooks/`.
+10. **Absolute imports.** Add `"paths": { "@/*": ["./src/*"] }` to each app's tsconfig and the `@` alias to its
+    `vitest.config.ts`; give each workspace package `"imports": { "#src/*": { "types": "./dist/*.d.ts", "default":
+    "./dist/*.js" } }`, `"paths": { "#src/*": ["./src/*"] }` and the `#src` Vitest alias, as the templates do. Set
+    `importStyle: 'alias'` in each `ftg.config.ts`, make each `format` target run `eslint --fix` after Prettier,
+    then run `pnpm format`: it rewrites every relative import and adds the blank lines.
+11. **Template review fixes (optional, recommended).** Copy the template's `next.config.mjs` headers,
+    `src/config/docs.ts`, `src/config/navigation.ts`, `src/i18n/server.ts`, `src/ftg/permissions.ts`,
+    `src/ftg/request.ts` and `src/app/global-error.tsx`, and the shell's `providers.tsx` and
+    `preference-controls.tsx`. If the app loads scripts, fonts or data from another origin in the browser, add that
+    origin to the Content Security Policy before deploying.
 
 ## 1.2.0 (2026-11-22)
 

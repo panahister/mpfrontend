@@ -250,6 +250,16 @@ never sorts, filters or pages them itself; `client` does all three over the rows
 switch between them. A table that `ftg generate table` writes carries its own paging, sorting and filtering from the
 contract; `ListProtocol` and `ResourceTable` remain for a list a product writes by hand.
 
+### Preferences, rendering and headers
+
+- **Read the visitor's preferences through one helper.** On the server, `requestPreferences()` and
+  `requestLocale()` of `src/i18n/server.ts`; in the browser, `browserPreferences()` of the shell. Do not parse the
+  preference cookie anywhere else.
+- **Routes render per request.** Reading the cookie makes a route dynamic; that is the price of a first paint in the
+  visitor's language and theme. A page that must be static does not call the helper.
+- **Security headers live in `next.config.mjs`.** Add an origin to the Content Security Policy only when the browser
+  itself must reach it; the BFF is reached through the app's relay routes.
+
 ## Access in the UI
 
 The consumer's server decides what each person may see and do. It resolves its own rules (for example, a menu
@@ -275,6 +285,8 @@ a role name or a token claim.
   snapshot and an unknown id close every kind of entry. At expiry the provider closes everything, on an idle screen
   too, and it asks the loader again when the window regains focus; a new revision or context replaces the snapshot
   whole and aborts the work captured under the old one.
+- **ftg reads the same snapshot.** `src/ftg/permissions.ts` reports a granted snapshot as `ready` and any other as
+  `error`: ftg then shows the denied state of a protected form or table, never an endless loading state.
 - **A hidden control is not authorization.** The BFF, the gateway and every service still refuse each request the
   person may not make. A save sends only the changed fields the person may edit (`dirtyPatch`), and the server still
   checks them.
@@ -347,6 +359,41 @@ project. `tools/ci/check.sh` runs a frozen install and the uncached check in any
 | No hand-written CSS | A stylesheet outside the product theme; any rule in an app's global entry or theme file, which hold imports only; inline style objects other than CSS custom properties |
 | View size | A function in a `ui/` folder with a complexity above 8 or longer than 80 lines |
 | Logical properties | Physical left and right in class names (`ml-2`, `left-0`, `border-l`, `text-right`), inline styles (`marginLeft`) and CSS (`margin-left`, `text-align: left`), unless the workspace allows the value with a reason; use start and end forms |
+| Absolute imports | A relative import (`./x`, `../x`) under `src/`: an app imports its own files as `@/…`, a package as `#src/…` |
+| Import groups | Package imports and the project's own imports mixed, or without one blank line between the two groups |
+| Blank lines | A missing blank line after `'use client'` or the imports, before `return`, after a group of declarations, around a multi-line statement, or between top-level declarations |
+
+### Imports and blank lines
+
+Code under `src/` names the project's own files by absolute path, so a file reads the same wherever it sits and a
+move changes no import inside it. An app uses the `@/` alias of its tsconfig (`@/features/orders/ui/orders-view`);
+a workspace package uses `#src/`, which its package.json `imports` field maps to the built files and its tsconfig
+`paths` to the source. Imports come in two groups, packages first, then the project's own, separated by one blank
+line. A blank line follows a directive and the imports, precedes `return`, follows a group of declarations, and
+surrounds multi-line statements and top-level declarations:
+
+```tsx
+'use client';
+
+import { useState } from 'react';
+import { Button } from '@mpfrontend/ui';
+
+import { messages } from '@/features/orders/model/messages';
+import { formatTotal } from '@/features/orders/utils/orders';
+
+export function OrdersTotal({ total }: { total: number }) {
+  const t = messages.translator('en');
+  const [open, setOpen] = useState(false);
+
+  if (!open) return <Button onClick={() => setOpen(true)}>{t('show')}</Button>;
+
+  return <output>{formatTotal(total)}</output>;
+}
+```
+
+The `format` target of every project runs Prettier and then `eslint --fix`, which writes the absolute paths, the
+groups and the blank lines; it fails only when lint finds something it cannot fix. ftg writes absolute imports itself
+(`importStyle: "alias"` in the app's `ftg.config.ts`); run `nx run <app>:format` after `ftg generate`.
 
 Colours come from design tokens (`var(--mp-*)`) and the theme file; layout comes from framework
 components and utility classes. Every app is framed by `@mpfrontend/app-layout` (skip link, header,

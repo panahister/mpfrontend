@@ -35,19 +35,21 @@ const identifier=(code:string)=>code.replaceAll('-','_');
 /**
  * The catalog set of a feature: one module per app locale under `model/messages/`, and `model/messages.ts`.
  * The base locale holds the starter text; every other locale starts with the same text, to be translated.
+ * `directory` is relative to the app's `src/`: the modules import each other by absolute path (`@/...`).
  */
-export function messageFiles(directory:string,base:Readonly<Record<string,string>>,locales:AppLocales,depth:number):Record<string,string>{
+export function messageFiles(directory:string,base:Readonly<Record<string,string>>,locales:AppLocales):Record<string,string>{
   const entries=Object.entries(base).map(([key,value])=>'  '+key+': '+quote(value)+',').join('\n');
   const files:Record<string,string>={};
   files[directory+'/messages/'+locales.defaultLocale+'.ts']=`import { defineMessages } from '@mpfrontend/i18n';\n\nexport default defineMessages({\n${entries}\n});\n`;
   for(const code of locales.locales.filter(code=>code!==locales.defaultLocale)){
-    files[directory+'/messages/'+code+'.ts']=`import type { Translation } from '@mpfrontend/i18n';\nimport type base from './${locales.defaultLocale}';\n\n// Starts with the base text: translate each message.\nexport default {\n${entries}\n} satisfies Translation<typeof base>;\n`;
+    files[directory+'/messages/'+code+'.ts']=`import type { Translation } from '@mpfrontend/i18n';\n\nimport type base from '@/${directory}/messages/${locales.defaultLocale}';\n\n// Starts with the base text: translate each message.\nexport default {\n${entries}\n} satisfies Translation<typeof base>;\n`;
   }
   const others=locales.locales.filter(code=>code!==locales.defaultLocale);
   files[directory+'/messages.ts']=`import { coreMessages, createMessages } from '@mpfrontend/i18n';
-import { localeRegistry } from '${'../'.repeat(depth)}config/app';
-import base from './messages/${locales.defaultLocale}';
-${others.map(code=>`import ${identifier(code)} from './messages/${code}';`).join('\n')}${others.length?'\n':''}
+
+import { localeRegistry } from '@/config/app';
+import base from '@/${directory}/messages/${locales.defaultLocale}';
+${others.map(code=>`import ${identifier(code)} from '@/${directory}/messages/${code}';`).join('\n')}${others.length?'\n':''}
 /** The messages of this unit. The base catalog defines the keys and their parameters. */
 export const messages = createMessages({
   defaultLocale: ${quote(locales.defaultLocale)},
@@ -72,7 +74,7 @@ export async function featureFiles(name:string,options:{locales?:AppLocales}={})
   if(!NAME_PATTERN.test(name))throw new Error('INVALID_FEATURE_NAME');
   const locales=options.locales??TEMPLATE_LOCALES;
   const model='features/'+name+'/model';
-  return prefix('src',{...await templateFiles('feature/screen',{__feature__:name,__Feature__:pascal(name)}),...messageFiles(model,screenMessages(name),locales,3)});
+  return prefix('src',{...await templateFiles('feature/screen',{__feature__:name,__Feature__:pascal(name)}),...messageFiles(model,screenMessages(name),locales)});
 }
 export type FeatureRequest=Readonly<{app:string;name:string}>;
 /**
@@ -110,7 +112,7 @@ export function routeFiles(path:string,feature:string,screen:string):Record<stri
   if(new Set(dynamic).size!==dynamic.length)throw new Error('INVALID_ROUTE_PATH');
   const staticPart=segments.slice(0,segments.findIndex(segment=>segment.startsWith('['))>=0?segments.findIndex(segment=>segment.startsWith('[')):segments.length);
   const basePath='/'+staticPart.join('/');
-  const entry='../'.repeat(segments.length+1)+'features/'+feature;
+  const entry='@/features/'+feature;
   const params=dynamic.length?`type Params = Promise<{ ${dynamic.map(name=>name+': string').join('; ')} }>;\n`:'';
   const props=dynamic.length?'{ params: Params; searchParams: SearchParams }':'{ searchParams: SearchParams }';
   return {['src/app/'+path+'/page.tsx']:`import { ${screen} } from '${entry}';

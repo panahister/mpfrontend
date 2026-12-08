@@ -1,14 +1,17 @@
 import { cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, expect, test, vi } from 'vitest';
-import { __Feature__View } from './__feature__-view';
+
+import { __Feature__View } from '@/features/__feature__/ui/__feature__-view';
 
 afterEach(cleanup);
 
 test('an unbound feature is announced and cannot start', async () => {
   const onStart = vi.fn();
+
   render(<__Feature__View status="idle" available={false} language="en" onStart={onStart} />);
   const button = screen.getByRole('button');
+
   expect(button.getAttribute('aria-disabled')).toBe('true');
   expect(screen.getByRole('status').textContent).not.toBe('');
   await userEvent.click(button);
@@ -17,7 +20,11 @@ test('an unbound feature is announced and cannot start', async () => {
 
 test('a bound feature starts on a click, shows its busy state, and a failure is an alert', async () => {
   const onStart = vi.fn();
-  const { rerender } = render(<__Feature__View status="idle" available language="en" onStart={onStart} />);
+
+  const { rerender } = render(
+    <__Feature__View status="idle" available language="en" onStart={onStart} />,
+  );
+
   await userEvent.click(screen.getByRole('button'));
   expect(onStart).toHaveBeenCalledOnce();
   rerender(<__Feature__View status="running" available language="en" onStart={onStart} />);

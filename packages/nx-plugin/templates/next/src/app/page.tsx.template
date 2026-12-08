@@ -1,7 +1,8 @@
 import { PageFrame } from '@mpfrontend/app-layout';
 import { Card } from '@mpfrontend/ui';
-import { appMessages } from '../i18n';
-import { requestLocale } from '../i18n/server';
+
+import { appMessages } from '@/i18n';
+import { requestLocale } from '@/i18n/server';
 
 /**
  * The home route. Screens are features: `mpfrontend create feature` and `create route` for a screen of your own,
@@ -9,6 +10,7 @@ import { requestLocale } from '../i18n/server';
  */
 export default async function Home() {
   const t = appMessages.translator(await requestLocale());
+
   return (
     <PageFrame title={t('homeTitle')}>
       <Card>

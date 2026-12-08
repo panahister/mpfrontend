@@ -12,6 +12,7 @@ export type TransferContext = { params: Promise<{ path: string[] }> };
 export function transferHandler(options: () => RelayOptions) {
   return async (request: Request, context: TransferContext): Promise<Response> => {
     let relay;
+
     try {
       relay = createRelay(options());
     } catch {
@@ -20,6 +21,7 @@ export function transferHandler(options: () => RelayOptions) {
         headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' },
       });
     }
+
     return relay(request, (await context.params).path);
   };
 }

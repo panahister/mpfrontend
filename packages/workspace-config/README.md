@@ -15,7 +15,7 @@ only its own additions after the shared part.
 
 | Export | Contents |
 |---|---|
-| `@mpfrontend/workspace-config/eslint` | `workspaceConfig(options)`, `defaultDepConstraints`, `defaultThemeFiles`, `defaultAppThemeFiles`, `defaultGlobalStyleEntries`, `defaultViewFiles`, `defaultIgnores`, `VIEW_LIMITS` and the `plugin` with the rules below |
+| `@mpfrontend/workspace-config/eslint` | `workspaceConfig(options)`, `defaultDepConstraints`, `defaultThemeFiles`, `defaultAppThemeFiles`, `defaultGlobalStyleEntries`, `defaultViewFiles`, `defaultIgnores`, `VIEW_LIMITS`, `spacingRules`, `APP_PREFIX`, `PACKAGE_PREFIX` and the `plugin` with the rules below |
 | `@mpfrontend/workspace-config/prettier` | The formatter profile: print width 100, single quotes, trailing commas, LF line endings |
 | `@mpfrontend/workspace-config/tsconfig/base.json` | Strict TypeScript options shared by every project |
 | `@mpfrontend/workspace-config/tsconfig/next.json` | The base plus the Next.js application options |
@@ -30,6 +30,9 @@ only its own additions after the shared part.
 | `mpfrontend/no-handwritten-css` | Any CSS file outside the theme layer; any rule in a file of imports (an app's global entry and an app's theme files, mode `imports-only`), and any at-rule there other than `@import`, `@source`, `@reference`, `@plugin`, `@config` and `@charset`; inline `style` objects other than CSS custom properties; `<style>` elements |
 | `complexity`, `max-lines-per-function` (block `mpfrontend/views`) | A function in a view file (`ui/` folders, tests excepted) with a complexity above `VIEW_LIMITS.complexity` (8) or more than `VIEW_LIMITS.maxLinesPerFunction` (80) lines, blank lines and comments not counted |
 | `mpfrontend/logical-properties` | Physical left and right in TS, TSX and CSS: utilities such as `ml-2`, `pr-4`, `left-0`, `border-l`, `rounded-tr-md`, `text-right` and `float-left` (also behind variants), inline style keys such as `marginLeft`, CSS properties such as `margin-left`, `right` and `border-top-left-radius`, and `left` or `right` for `text-align`, `float` and `clear`. Logical forms (`ms-*`, `pe-*`, `start-*`, `border-s`, `text-end`, `margin-inline-start`) pass |
+| `mpfrontend/absolute-imports` | A relative import (`./x`, `../x`, also in `export … from`, `import()` and `vi.mock()`) in a file under `src/`. The fix writes the absolute path: `@/…` in an app, `#src/…` in a package whose package.json maps `#src/*`. Files outside `src/` (configuration) are not checked |
+| `mpfrontend/import-groups` | Imports out of their two groups: packages first (`react`, `@mpfrontend/ui`, `node:fs`), then the project's own (`@/…`, `#src/…`), with exactly one blank line between the groups and none inside one. Blank lines are fixed; a package import below a project import is reported to move |
+| `@stylistic/padding-line-between-statements` (`spacingRules`) | A missing blank line after a directive (`'use client'`) or the imports, before a `return`, after a group of declarations, around a multi-line statement, or between top-level declarations. Fixed by `eslint --fix` |
 | `@typescript-eslint/no-explicit-any` | `any` in hand-written code |
 
 CSS variables such as `var(--mp-surface-panel)`, `currentColor`, `transparent` and Tailwind arbitrary

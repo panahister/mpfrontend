@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest';
-import { next__Feature__Status } from './__feature__';
+
+import { next__Feature__Status } from '@/features/__feature__/model/__feature__';
 
 test('a result is accepted only while the workflow is running', () => {
   expect(next__Feature__Status('idle', 'start')).toBe('running');

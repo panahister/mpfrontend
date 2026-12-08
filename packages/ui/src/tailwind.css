@@ -1,2 +1,28 @@
 /* Registers the compiled package output as a Tailwind v4 source in consuming applications. */
 @source "../dist/**/*.js";
+
+/*
+ * The colour roles ftg's own markup uses as Tailwind classes (`text-muted-foreground`, `bg-popover`, …), in the shadcn
+ * names ftg speaks, carried by MP tokens. Inline, so each class reads the token where it is used and follows
+ * `data-brand` and `data-mode`. A product changes a colour in its theme tokens, never here.
+ */
+@theme inline {
+  --color-background: var(--mp-surface-panel);
+  --color-foreground: var(--mp-foreground-primary);
+  --color-card: var(--mp-surface-panel);
+  --color-card-foreground: var(--mp-foreground-primary);
+  --color-popover: var(--mp-surface-panel);
+  --color-popover-foreground: var(--mp-foreground-primary);
+  --color-primary: var(--mp-action-primary);
+  --color-primary-foreground: var(--mp-on-primary);
+  --color-secondary: var(--mp-action-secondary);
+  --color-secondary-foreground: var(--mp-foreground-primary);
+  --color-muted: var(--mp-surface-subtle);
+  --color-muted-foreground: var(--mp-foreground-secondary);
+  --color-accent: var(--mp-action-secondaryhover);
+  --color-accent-foreground: var(--mp-foreground-primary);
+  --color-destructive: var(--mp-status-error);
+  --color-border: var(--mp-border-default);
+  --color-input: var(--mp-border-default);
+  --color-ring: var(--mp-focus-ring);
+}

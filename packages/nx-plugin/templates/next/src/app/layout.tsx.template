@@ -1,28 +1,32 @@
 import type { ReactNode } from 'react';
-import { cookies } from 'next/headers';
-import { ProductDocument, readPreferences } from '__SHELL__';
-import { visitorAccess } from '../config/access';
-import { appId } from '../config/app';
-import { appNavigation } from '../config/navigation';
-import { FtgRoot } from '../ftg/ftg-provider';
-import { appMessages } from '../i18n';
-import './globals.css';
+import { ProductDocument } from '__SHELL__';
+
+import { visitorAccess } from '@/config/access';
+import { appId } from '@/config/app';
+import { apiDocsEnabled } from '@/config/docs';
+import { appNavigation } from '@/config/navigation';
+import { FtgRoot } from '@/ftg/ftg-provider';
+import { appMessages } from '@/i18n';
+import { requestLocale, requestPreferences } from '@/i18n/server';
+import '@/app/globals.css';
 
 export async function generateMetadata() {
-  const saved = await cookies();
-  const t = appMessages.translator(readPreferences((name) => saved.get(name)?.value).locale);
+  const t = appMessages.translator(await requestLocale());
+
   return { title: appId, description: t('description') };
 }
 
 /** The document comes from the product shell; this app chooses only its navigation and its screens. */
 export default async function RootLayout({ children }: { children: ReactNode }) {
-  const saved = await cookies();
-  const preferences = readPreferences((name) => saved.get(name)?.value);
+  const preferences = await requestPreferences();
+
   return (
     <ProductDocument
       preferences={preferences}
       brand={<a href="/">{appId}</a>}
-      navigation={appNavigation(preferences.locale)}
+      navigation={appNavigation(preferences.locale, {
+        apiDocs: apiDocsEnabled(),
+      })}
       access={visitorAccess()}
     >
       <FtgRoot locale={preferences.locale}>{children}</FtgRoot>

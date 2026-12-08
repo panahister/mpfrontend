@@ -1,9 +1,14 @@
 import { expect, test } from 'vitest';
-import { is__Feature__Busy, status__Feature__Message } from './__feature__';
+
+import {
+  is__Feature__Busy,
+  status__Feature__Message,
+} from '@/features/__feature__/utils/__feature__';
 
 test('only a running workflow is busy', () => {
   expect(is__Feature__Busy('running')).toBe(true);
-  for (const status of ['idle', 'done', 'failed'] as const) expect(is__Feature__Busy(status)).toBe(false);
+  for (const status of ['idle', 'done', 'failed'] as const)
+    expect(is__Feature__Busy(status)).toBe(false);
 });
 
 test('the status line names an unbound feature first, then the outcome', () => {

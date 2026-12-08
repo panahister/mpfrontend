@@ -1,5 +1,5 @@
-import { brandCookie, preferenceCookie, preferenceCookieDomain } from '../../config/app';
-import type { Preferences } from '../model/preferences';
+import { brandCookie, preferenceCookie, preferenceCookieDomain } from '#src/config/app';
+import type { Preferences } from '#src/preferences/model/preferences';
 
 const attributes = () =>
   '; Path=/; SameSite=Lax; Max-Age=31536000' +
@@ -9,6 +9,7 @@ const attributes = () =>
 /** Persists validated preferences for the next first paint; the cookies hold no identity. */
 export function persistPreferences(preferences: Preferences): void {
   const shared = preferenceCookie.value({ lang: preferences.locale, theme: preferences.mode });
+
   document.cookie = preferenceCookie.name + '=' + shared + attributes();
   document.cookie = brandCookie + '=' + encodeURIComponent(preferences.brand) + attributes();
 }

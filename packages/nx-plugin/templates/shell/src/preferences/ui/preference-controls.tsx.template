@@ -1,50 +1,67 @@
 'use client';
-import { Select } from '@mpfrontend/ui';
-import { brands, localeRegistry } from '../../config/app';
-import { usePreferences } from '../hooks/use-preferences';
-import { messages } from '../model/messages';
-import { modes, type Preferences } from '../model/preferences';
-import { languageName } from '../utils/browser-preferences';
 
-/** The language, brand and appearance controls. The view renders choices and emits changes. */
+import { Select } from '@mpfrontend/ui';
+
+import { brands, localeRegistry } from '#src/config/app';
+import { usePreferences } from '#src/preferences/hooks/use-preferences';
+import { messages } from '#src/preferences/model/messages';
+import { modes, type Preferences } from '#src/preferences/model/preferences';
+import { languageName } from '#src/preferences/utils/browser-preferences';
+
+/**
+ * The language, brand and appearance controls, folded into one menu so the header stays one row on a phone. A
+ * native disclosure opens it: it works with the keyboard and before the page is interactive. The brand choice shows
+ * only when the product approves more than one brand. The view renders choices and emits changes.
+ */
 export function PreferenceControls({ initial }: { initial: Preferences }) {
   const { preferences, change } = usePreferences(initial);
   const t = messages.translator(preferences.locale);
+
   return (
-    <div className="flex flex-wrap items-end gap-4 [&>.mp-field]:w-[180px]">
-      <Select
-        label={t('language')}
-        value={preferences.locale}
-        onChange={(event) => change('locale', event.target.value)}
+    <details className="relative">
+      <summary
+        className="mp-button inline-flex min-h-[var(--mp-control-height)] cursor-pointer list-none items-center rounded-[var(--mp-radius-control)] px-4 [&::-webkit-details-marker]:hidden"
+        data-tone="secondary"
       >
-        {localeRegistry.locales.map((code) => (
-          <option key={code} value={code} lang={code}>
-            {languageName(code)}
-          </option>
-        ))}
-      </Select>
-      <Select
-        label={t('brand')}
-        value={preferences.brand}
-        onChange={(event) => change('brand', event.target.value)}
-      >
-        {brands.map((value) => (
-          <option key={value} value={value}>
-            {value}
-          </option>
-        ))}
-      </Select>
-      <Select
-        label={t('mode')}
-        value={preferences.mode}
-        onChange={(event) => change('mode', event.target.value)}
-      >
-        {modes.map((value) => (
-          <option key={value} value={value}>
-            {t(value)}
-          </option>
-        ))}
-      </Select>
-    </div>
+        {t('preferences')}
+      </summary>
+      <div className="absolute end-0 top-full z-10 mt-2 grid w-max min-w-56 gap-4 max-sm:fixed max-sm:inset-x-4 max-sm:top-auto max-sm:w-auto rounded-[var(--mp-radius-surface)] border border-[var(--mp-border-default)] bg-[var(--mp-surface-panel)] p-4">
+        <Select
+          label={t('language')}
+          value={preferences.locale}
+          onChange={(event) => change('locale', event.target.value)}
+        >
+          {localeRegistry.locales.map((code) => (
+            <option key={code} value={code} lang={code}>
+              {languageName(code)}
+            </option>
+          ))}
+        </Select>
+        {brands.length > 1 ? (
+          <Select
+            label={t('brand')}
+            value={preferences.brand}
+            onChange={(event) => change('brand', event.target.value)}
+          >
+            {brands.map((value) => (
+              <option key={value} value={value}>
+                {t(value)}
+              </option>
+            ))}
+          </Select>
+        ) : null}
+        <Select
+          label={t('mode')}
+          value={preferences.mode}
+          onChange={(event) => change('mode', event.target.value)}
+        >
+          {modes.map((value) => (
+            <option key={value} value={value}>
+              {t(value)}
+            </option>
+          ))}
+        </Select>
+      </div>
+    </details>
   );
 }

@@ -23,7 +23,7 @@
       "executor": "nx:run-commands",
       "cache": false,
       "options": {
-        "command": "pnpm exec prettier --write packages/shell"
+        "command": "pnpm exec prettier --write packages/shell && pnpm exec eslint --fix packages/shell"
       }
     },
     "format:check": {

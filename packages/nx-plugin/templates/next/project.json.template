@@ -35,7 +35,7 @@
       "executor": "nx:run-commands",
       "cache": false,
       "options": {
-        "command": "pnpm exec prettier --write apps/__APP_NAME__"
+        "command": "pnpm exec prettier --write apps/__APP_NAME__ && pnpm exec eslint --fix apps/__APP_NAME__"
       }
     },
     "format:check": {

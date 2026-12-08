@@ -13,18 +13,21 @@ const sourceFile=/\.(?:ts|tsx|mts|cts|js|jsx|mjs)$/;
 const testFile=/\.test\.[a-z]+$/;
 const literal=/(['"`])((?:\\.|(?!\1)[^\\\n])*)\1/g;
 const translatorVariable=/\b(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=\s*([A-Za-z_$][\w$]*)\.translator\(/g;
-const namedImports=/import\s*(?:type\s+)?\{([^}]*)\}\s*from\s*(['"])(\.{1,2}\/[^'"]*)\2/g;
+const namedImports=/import\s*(?:type\s+)?\{([^}]*)\}\s*from\s*(['"])(\.{1,2}\/[^'"]*|@\/[^'"]*|#src\/[^'"]*)\2/g;
+/** The file a project import names: relative to the importing file, or `@/x` and `#src/x` from the app's `src/`. */
+const importTarget=(file:string,src:string,specifier:string)=>specifier.startsWith('.')?resolve(dirname(file),specifier)
+  :join(src,specifier.slice(specifier.indexOf('/')+1));
 const escape=(value:string)=>value.replace(/[$]/g,'\\$&');
 /**
  * The keys a source file asks each catalog set for: the literal first argument of a call of a translator
  * variable (`const t = messages.translator(...)`) whose messages object is imported from a set's module
- * (`<dir>/messages`, or a folder whose `messages/` holds the set).
+ * (`<dir>/messages`, or a folder whose `messages/` holds the set), by a relative or an absolute import.
  */
-function translatorKeys(file:string,source:string,sets:ReadonlySet<string>){
+function translatorKeys(file:string,source:string,sets:ReadonlySet<string>,src:string){
   const imported=new Map<string,string>();
   for(const match of source.matchAll(namedImports))for(const part of match[1]!.split(',')){
     const [name,alias]=part.trim().split(/\s+as\s+/);
-    if(name)imported.set((alias??name).trim(),resolve(dirname(file),match[3]!));
+    if(name)imported.set((alias??name).trim(),importTarget(file,src,match[3]!));
   }
   const keys=new Map<string,Set<string>>();
   for(const match of source.matchAll(translatorVariable)){
@@ -80,7 +83,7 @@ export async function catalogCheck(appDirectory:string){
     const values=new Set<string>(),source=await readFile(file,'utf8');
     for(const match of source.matchAll(literal))if(!match[2]!.includes('${'))values.add(match[2]!);
     literals.set(file,values);
-    for(const [set,keys] of translatorKeys(file,source,setPaths)){const all=requested.get(set)??new Set<string>();for(const key of keys)all.add(key);requested.set(set,all);}
+    for(const [set,keys] of translatorKeys(file,source,setPaths,src)){const all=requested.get(set)??new Set<string>();for(const key of keys)all.add(key);requested.set(set,all);}
   }
   const problems:CheckProblem[]=[];
   let keys=0;

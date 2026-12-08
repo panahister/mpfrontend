@@ -1,4 +1,4 @@
-import { readPreferences, type Preferences } from '../model/preferences';
+import { readPreferences, type Preferences } from '#src/preferences/model/preferences';
 
 /** The value of one cookie in a `document.cookie` string, decoded, or undefined. */
 export function cookieValue(cookies: string, name: string): string | undefined {
@@ -6,7 +6,9 @@ export function cookieValue(cookies: string, name: string): string | undefined {
     .split(';')
     .map((part) => part.trim())
     .find((part) => part.startsWith(name + '='));
+
   if (entry === undefined) return undefined;
+
   try {
     return decodeURIComponent(entry.slice(name.length + 1));
   } catch {

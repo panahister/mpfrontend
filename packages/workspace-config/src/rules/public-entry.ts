@@ -1,5 +1,6 @@
 import type {Rule} from 'eslint';
-import {dirname, posix, resolve, sep} from 'node:path';
+import {posix, sep} from 'node:path';
+import {prefixOf, resolveLocal, sourceRootOf} from './local-imports.js';
 
 type Node = {type: string; source?: {type: string; value?: unknown} | null; [key: string]: unknown};
 
@@ -35,15 +36,21 @@ const rule: Rule.RuleModule = {
     const filename = context.filename.split(sep).join('/');
     const importer = unitOf(filename);
     const check = (node: Node, source: unknown) => {
-      if (typeof source !== 'string' || !source.startsWith('.')) return;
-      const target = posix.normalize(resolve(dirname(filename), source).split(sep).join('/'));
+      if (typeof source !== 'string') return;
+      // Relative, `@/...` and `#src/...` imports all name a project file.
+      const target = resolveLocal(filename, source);
+      if (!target) return;
       const unit = unitOf(target);
       if (!unit || isEntry(unit.rest) || importer?.unit === unit.unit) return;
-      const entry = posix.relative(posix.dirname(filename), unit.unit) || '.';
+      const root = sourceRootOf(filename);
+      const relative = posix.relative(posix.dirname(filename), unit.unit) || '.';
+      // The entry is named the way the import was written: by absolute path, or relative.
+      const entry = !source.startsWith('.') && root ? prefixOf(root) + posix.relative(root, unit.unit)
+        : relative.startsWith('.') ? relative : './' + relative;
       context.report({
         node: node as never,
         messageId: 'privateImport',
-        data: {source, kind: unit.kind === 'features' ? 'feature' : 'entity', unit: posix.basename(unit.unit), entry: entry.startsWith('.') ? entry : './' + entry},
+        data: {source, kind: unit.kind === 'features' ? 'feature' : 'entity', unit: posix.basename(unit.unit), entry},
       });
     };
     return {

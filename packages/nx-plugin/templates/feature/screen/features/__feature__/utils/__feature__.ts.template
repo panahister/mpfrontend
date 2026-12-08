@@ -1,4 +1,4 @@
-import type { __Feature__Status } from '../model/__feature__';
+import type { __Feature__Status } from '@/features/__feature__/model/__feature__';
 
 /** Whether the view should block a second start. */
 export function is__Feature__Busy(status: __Feature__Status): boolean {
@@ -12,5 +12,6 @@ export function status__Feature__Message(
 ): 'unbound' | 'done' | 'failed' | undefined {
   if (!available) return 'unbound';
   if (status === 'done' || status === 'failed') return status;
+
   return undefined;
 }

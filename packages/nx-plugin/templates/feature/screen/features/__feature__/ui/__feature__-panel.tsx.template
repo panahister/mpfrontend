@@ -1,16 +1,22 @@
 'use client';
-import type { __Feature__Request } from '../api/__feature__';
-import { use__Feature__ } from '../hooks/use-__feature__';
-import { __Feature__View } from './__feature__-view';
 
-/**
- * The panel binds the feature to its request. Until a request is bound to a generated contract adapter,
- * the feature renders as not available rather than inventing an endpoint.
- */
-const request: __Feature__Request | undefined = undefined;
+import type { __Feature__Request } from '@/features/__feature__/api/__feature__';
+import { use__Feature__ } from '@/features/__feature__/hooks/use-__feature__';
+import { __Feature__View } from '@/features/__feature__/ui/__feature__-view';
 
-export function __Feature__Panel({ language }: { language: string }) {
+type Props = Readonly<{
+  language: string;
+  /**
+   * The call the feature makes, bound to a generated contract adapter of the app. Until one is bound, the feature
+   * renders as not available rather than inventing an endpoint.
+   */
+  request?: __Feature__Request;
+}>;
+
+/** The panel binds the feature's state to its view. */
+export function __Feature__Panel({ language, request }: Props) {
   const state = use__Feature__(request);
+
   return (
     <__Feature__View
       status={state.status}

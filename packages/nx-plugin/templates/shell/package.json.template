@@ -15,12 +15,19 @@
     "./theme.css": "./src/theme/theme.css",
     "./tailwind.css": "./src/theme/tailwind.css"
   },
+  "imports": {
+    "#src/*": {
+      "types": "./dist/*.d.ts",
+      "default": "./dist/*.js"
+    }
+  },
   "files": [
     "dist",
     "src/theme/theme.css",
     "src/theme/tailwind.css"
   ],
   "dependencies": {
+    "@mpfrontend/access-core": "2.0.0",
     "@mpfrontend/access-react": "2.0.0",
     "@mpfrontend/app-layout": "2.0.0",
     "@mpfrontend/data-react": "2.0.0",

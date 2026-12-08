@@ -103,7 +103,7 @@ test('seen from a package configuration, src/theme only imports unless the packa
 
 test('a view that decides too much fails the view limits; the same code in a util or a test passes', async () => {
   const branches = Array.from({length: 9}, (_, index) => '  if (value === ' + index + ') return ' + index + ';').join('\n');
-  const body = 'export function pick(value: number) {\n' + branches + '\n  return -1;\n}\n';
+  const body = 'export function pick(value: number) {\n' + branches + '\n\n  return -1;\n}\n';
   const results = await lint({
     'apps/web/src/features/list/ui/pick.tsx': body,
     'apps/web/src/features/list/utils/pick.ts': body,
@@ -112,6 +112,21 @@ test('a view that decides too much fails the view limits; the same code in a uti
   assert.deepEqual(results['apps/web/src/features/list/ui/pick.tsx'], ['complexity']);
   assert.deepEqual(results['apps/web/src/features/list/utils/pick.ts'], []);
   assert.deepEqual(results['apps/web/src/features/list/ui/pick.test.tsx'], []);
+});
+
+test('code imports the project by absolute path, groups its imports and keeps the standard blank lines', async () => {
+  const good = "'use client';\n\nimport { useState } from 'react';\n\nimport { format } from '@/features/list/utils/format';\n\n" +
+    'export function useLabel(value: number) {\n  const [label] = useState(format(value));\n\n  return label;\n}\n';
+  const results = await lint({
+    'apps/web/src/features/list/hooks/good.ts': good,
+    'apps/web/src/features/list/hooks/relative.ts': good.replace("'@/features/list/utils/format'", "'../utils/format'"),
+    'apps/web/src/features/list/hooks/ungrouped.ts': good.replace("from 'react';\n\n", "from 'react';\n"),
+    'apps/web/src/features/list/hooks/cramped.ts': good.replace('\n\n  return', '\n  return').replace("'use client';\n\n", "'use client';\n"),
+  }, workspaceConfig());
+  assert.deepEqual(results['apps/web/src/features/list/hooks/good.ts'], []);
+  assert.deepEqual(results['apps/web/src/features/list/hooks/relative.ts'], ['mpfrontend/absolute-imports']);
+  assert.deepEqual(results['apps/web/src/features/list/hooks/ungrouped.ts'], ['mpfrontend/import-groups']);
+  assert.deepEqual(results['apps/web/src/features/list/hooks/cramped.ts'], ['@stylistic/padding-line-between-statements', '@stylistic/padding-line-between-statements']);
 });
 
 test('generated contract output and build output are not linted as hand-written code', async () => {

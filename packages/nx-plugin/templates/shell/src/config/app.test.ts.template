@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest';
-import { brands, localeRegistry, validBrand, visitorLocale } from './app';
+
+import { brands, localeRegistry, validBrand, visitorLocale } from '#src/config/app';
 
 test('the brand registry accepts its own brands and falls back to its default', () => {
   for (const brand of brands) expect(validBrand(brand)).toBe(brand);

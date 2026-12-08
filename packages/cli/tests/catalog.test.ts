@@ -84,6 +84,20 @@ test('a key that code asks a translator for and the base does not define fails t
   }finally{await rm(root,{recursive:true,force:true});}
 });
 
+test('a translator imported by absolute path (@/ in an app, #src/ in a package) is checked like a relative one',async()=>{
+  const root=await app({...clean,
+    'src/features/review/ui/review.tsx':"import { messages } from '@/features/review/model/messages';\nconst t = messages.translator('en') as unknown as (key: string) => string;\nexport const heading = [t('heading'), t('ghost')];\n",
+    'src/app/layout.tsx':"import { appMessages } from '#src/i18n';\nconst t = appMessages.translator('en');\nexport const view = [t('title'), t('count', { n: 1 }), t('phantom')];\n",
+  });
+  try{
+    const result=await catalogCheck(root);
+    assert.deepEqual(result.problems.map(problem=>[problem.catalog,problem.code,problem.key??'']).sort(),[
+      ['src/features/review/model/messages','UNDEFINED_KEY','ghost'],
+      ['src/i18n/messages','UNDEFINED_KEY','phantom'],
+    ]);
+  }finally{await rm(root,{recursive:true,force:true});}
+});
+
 test('messages routes and feature folders are traversed without counting test or catalog definitions as uses',async()=>{
   const root=await app({
     'src/app/messages/page.tsx':"import { appMessages } from '../../i18n';\nconst t = appMessages.translator('en');\nexport const page = t('title');\n",

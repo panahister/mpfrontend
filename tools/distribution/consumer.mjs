@@ -194,12 +194,15 @@ await run('pnpm',['install','--no-frozen-lockfile']);
 const ftg=async(args,options={})=>run('pnpm',['exec','ftg',...args,'--json'],{cwd:sampleApp,capture:true,...options});
 assert.equal(JSON.parse(await ftg(['generate','table','--from',spec,'--operation','listOrders','--features','search+view+pagination+refresh'])).ok,true);
 assert.equal(JSON.parse(await ftg(['generate','form','--from',spec,'--operation','createOrder,updateOrder'])).ok,true);
-const exported=async feature=>/export \{ (\w+) \} from "\.\/ui\//.exec(await readFile(join(sampleSource,'features',feature,'index.ts'),'utf8'))?.[1];
+const exported=async feature=>/export \{ (\w+) \} from ["']@\/features\/[\w-]+\/ui\//.exec(await readFile(join(sampleSource,'features',feature,'index.ts'),'utf8'))?.[1];
 const [tableComponent,createComponent]=[await exported('list-orders'),await exported('create-order')];
 assert.equal(tableComponent,'ListOrdersTable');assert.equal(createComponent,'CreateOrderForm');
 // The app's lint lets code outside an entity import only its index.ts, and so do the generated forms and tables.
 for(const file of ['features/list-orders/model/list-orders.table.ts','features/create-order/model/create-order.form.ts'])
-  assert.match(await readFile(join(sampleSource,file),'utf8'),/from '\.\.\/\.\.\/\.\.\/entities\/order'|from "\.\.\/\.\.\/\.\.\/entities\/order"/,file);
+  assert.match(await readFile(join(sampleSource,file),'utf8'),/from ["']@\/entities\/order["']/,file);
+// Every import ftg writes between the app's files is absolute (the app's ftg.config.ts sets importStyle: "alias").
+for(const file of (await filesUnder(join(sampleSource,'features'))).filter(path=>/\.tsx?$/.test(path)))
+  assert.doesNotMatch(await readFile(file,'utf8'),/from ["']\.{1,2}\//,file);
 assert.equal(JSON.parse(await ftg(['validate'])).ok,true);
 const doctor=JSON.parse(await ftg(['doctor']));
 assert.equal(doctor.summary?.fail??0,0,'FTG_DOCTOR_FAILED');
@@ -224,14 +227,16 @@ fixtureManifest.dependencies['@independent/foundation']='workspace:*';
 await writeFile(fixtureManifestPath,JSON.stringify(fixtureManifest,null,2));
 // The routes a consumer writes for the generated table and form: real client bundles of the packed engines and kit.
 const ordersRoute=join(sampleSource,'app/orders');await mkdir(join(ordersRoute,'new'),{recursive:true});
-await writeFile(join(ordersRoute,'page.tsx'),"import { Suspense } from 'react';\nimport { fixtureFoundation } from '@independent/foundation';\nimport { "+tableComponent+" } from '../../features/list-orders';\n\n// The table keeps its page, search and size in the URL, so it renders under a Suspense boundary.\nexport default function Orders() {\n  return (\n    <div data-foundation={fixtureFoundation}>\n      <Suspense>\n        <"+tableComponent+" />\n      </Suspense>\n    </div>\n  );\n}\n");
-await writeFile(join(ordersRoute,'new/page.tsx'),"import { "+createComponent+" } from '../../../features/create-order';\n\nexport default function NewOrder() {\n  return <"+createComponent+" />;\n}\n");
+await writeFile(join(ordersRoute,'page.tsx'),"import { Suspense } from 'react';\nimport { fixtureFoundation } from '@independent/foundation';\n\nimport { "+tableComponent+" } from '@/features/list-orders';\n\n// The table keeps its page, search and size in the URL, so it renders under a Suspense boundary.\nexport default function Orders() {\n  return (\n    <div data-foundation={fixtureFoundation}>\n      <Suspense>\n        <"+tableComponent+" />\n      </Suspense>\n    </div>\n  );\n}\n");
+await writeFile(join(ordersRoute,'new/page.tsx'),"import { "+createComponent+" } from '@/features/create-order';\n\nexport default function NewOrder() {\n  return <"+createComponent+" />;\n}\n");
 // Synthetic access probes: a server component reads a fixed snapshot through the server-only loader and gives a
 // client provider the part it needs; a client page imports the server entry, which its browser bundle must refuse.
 const accessProbe=join(workspace,'apps/sample/src/app/access-check');await mkdir(accessProbe);
 await writeFile(join(accessProbe,'page.tsx'),`import { headers } from 'next/headers';
 import { clientSnapshot, createAccessLoader } from '@mpfrontend/access-react/server';
-import { AccessCheck } from './access-check';
+
+import { AccessCheck } from '@/app/access-check/access-check';
+
 const keys = { capabilities: ['probe.granted', 'probe.denied'], fields: [] };
 // A fixed snapshot stands in for the consumer's own endpoint behind the BFF.
 const read = createAccessLoader({
@@ -327,6 +332,12 @@ const fallback=builtCss.indexOf('--mp-surface-canvas:'),theme=builtCss.search(/:
 assert.ok(fallback>=0&&theme>fallback,'THEME_FILE_NOT_AFTER_TOKEN_FALLBACK');
 // The base element rules come from the UI package's base layer, not from the app's global entry.
 assert.match(builtCss,/:focus-visible\{outline:2px solid var\(--mp-focus-ring\)/,'BASE_LAYER_NOT_COMPILED');
+// The colour classes ftg's own markup uses (shadcn role names) compile to MP tokens, so the parts ftg draws itself
+// (helper and error text, pop-up lists, chips) follow the brand and the mode.
+// Tailwind may merge selectors (`.text-muted-foreground,.text-muted-foreground\/40{…}`).
+assert.match(builtCss,/\.text-muted-foreground(?:,[^{}]*)?\{color:var\(--mp-foreground-secondary\)/,'FTG_COLOUR_ROLE_NOT_COMPILED:muted-foreground');
+assert.match(builtCss,/\.text-destructive(?:,[^{}]*)?\{color:var\(--mp-status-error\)/,'FTG_COLOUR_ROLE_NOT_COMPILED:destructive');
+assert.match(builtCss,/\.bg-popover(?:,[^{}]*)?\{background-color:var\(--mp-surface-panel\)/,'FTG_COLOUR_ROLE_NOT_COMPILED:popover');
 console.log(JSON.stringify({stage:'built-css',ok:true,structuralClass:'p-6',shellClass:'max-w-[var(--mp-shell-content-max)]',themeAfterFallback:true,baseLayer:true}));
 // Each built app is served on a free loopback port; its BFF origin is a closed local port unless a check names one.
 async function served(directory,check,env={}){
@@ -372,6 +383,15 @@ await served(sampleApp,async(page,appOrigin)=>{
   // The routes of the generated table and form render through the packed engines, kit and shell providers.
   for(const route of ['/orders','/orders/new']){const response=await fetch(appOrigin+route);assert.equal(response.status,200,route);}
   assert.match(await (await fetch(appOrigin+'/orders')).text(),/data-foundation="Consumer-owned foundation"/);
+  // Every response carries the app's security headers, and a production build without ENABLE_API_DOCS neither
+  // serves the API documentation nor links to it.
+  const home=await fetch(appOrigin+'/');
+  assert.match(home.headers.get('content-security-policy')??'',/default-src 'self'.*frame-ancestors 'none'/,'SECURITY_HEADERS_MISSING:csp');
+  assert.doesNotMatch(home.headers.get('content-security-policy')??'',/unsafe-eval/,'PRODUCTION_CSP_ALLOWS_EVAL');
+  assert.equal(home.headers.get('x-content-type-options'),'nosniff','SECURITY_HEADERS_MISSING:nosniff');
+  assert.equal(home.headers.get('x-frame-options'),'DENY','SECURITY_HEADERS_MISSING:frame');
+  assert.equal((await fetch(appOrigin+'/api/docs')).status,404,'API_DOCS_SERVED_IN_PRODUCTION');
+  assert.doesNotMatch(english,/href="\/api\/docs"/,'API_DOCS_LINK_IN_PRODUCTION');
 });
 // The browser bundle: the client probe's code is there, the server-only loader is not, and the client page that
 // imports the server entry received the refusal module instead.
@@ -381,7 +401,7 @@ assert.ok(browserCode.includes('denied-action'),'the scan reads the client code'
 assert.ok(!browserCode.includes('ACCESS_LOAD_TIMEOUT_REQUIRED'),'SERVER_ACCESS_LOADER_IN_BROWSER_BUNDLE');
 assert.ok(browserCode.includes('ACCESS_SERVER_ENTRY_IN_BROWSER'),'the browser condition resolves the server entry to its refusal');
 console.log(JSON.stringify({stage:'access-bindings',ok:true,firstPaint:'granted-only',serverLoaderInBrowserBundle:false,browserConditionRefusal:true}));
-console.log(JSON.stringify({stage:'served-english',ok:true,default:'en',fixtureLocale:'not-built-in',firstPaintTheme:'dark',unknown:'default-en',invalidPreference:'ignored-not-echoed',englishMessagesDetected:detectedOnEnglish,generatedRoutes:['/orders','/orders/new']}));
+console.log(JSON.stringify({stage:'served-english',ok:true,default:'en',fixtureLocale:'not-built-in',firstPaintTheme:'dark',unknown:'default-en',invalidPreference:'ignored-not-echoed',englishMessagesDetected:detectedOnEnglish,generatedRoutes:['/orders','/orders/new'],securityHeaders:true,apiDocsInProduction:'off-and-unlinked'}));
 // The relays of the built app. The ftg forms and tables call /api/core/..., which reaches the BFF under /<app>/ with
 // only the session cookie and the headers the BFF checks. A file of several megabytes goes through /api/transfer/...
 // to a fake BFF and back, as streams in both directions.
@@ -475,12 +495,16 @@ const probes={'apps/sample/src/boundary-probe.ts':"import { appId } from '../../
   'apps/sample/src/probe.css':'.probe {\n  display: flex;\n}\n',
   'apps/sample/src/theme/token-probe.css':":root[data-brand='neutral'] {\n  --mp-shell-gutter: 1rem;\n}\n",
   'apps/sample/src/features/order-review/ui/decide-probe.tsx':'export function decide(value: number) {\n'+decisions+'\n  return -1;\n}\n',
-  'apps/sample/src/physical-probe.css':'.physical-probe {\n  margin-left: 1rem;\n}\n'};
+  'apps/sample/src/physical-probe.css':'.physical-probe {\n  margin-left: 1rem;\n}\n',
+  'apps/sample/src/features/order-review/utils/relative-probe.ts':"import { messages } from '../model/messages';\n\nexport const probe = messages;\n",
+  'apps/sample/src/features/order-review/utils/group-probe.ts':"import { useState } from 'react';\nimport { messages } from '@/features/order-review/model/messages';\n\nexport const probe = [useState, messages];\n",
+  'apps/sample/src/features/order-review/utils/spacing-probe.ts':"export function spaced(value: number) {\n  const doubled = value * 2;\n  return doubled;\n}\n"};
 for(const [path,content]of Object.entries(probes)){await mkdir(dirname(join(workspace,path)),{recursive:true});await writeFile(join(workspace,path),content);}
 const lintRun=await runBoth('pnpm',['exec','nx','run','sample:lint','--skip-nx-cache'],{expectedCode:1,capture:true});
 // ESLint prints its findings on standard output and a failure to read a configuration file on standard error: both are read.
 const lintFailure=lintRun.stdout+'\n'+lintRun.stderr;
-const lintRules=['@nx/enforce-module-boundaries','mpfrontend/no-raw-color','mpfrontend/no-handwritten-css','mpfrontend/public-entry','mpfrontend/no-literal-text','mpfrontend/logical-properties','complexity'];
+const lintRules=['@nx/enforce-module-boundaries','mpfrontend/no-raw-color','mpfrontend/no-handwritten-css','mpfrontend/public-entry','mpfrontend/no-literal-text','mpfrontend/logical-properties','complexity',
+  'mpfrontend/absolute-imports','mpfrontend/import-groups','@stylistic/padding-line-between-statements'];
 for(const rule of lintRules)assert.ok(lintFailure.includes(rule),'LINT_NEGATIVE_CONTROL_MISSING:'+rule);
 // The findings ESLint printed under one file: its report is the path, then one indented line per finding.
 function findingsUnder(report,suffix){
@@ -497,6 +521,10 @@ assert.ok(physicalFinding('apps/sample/src/physical-probe.tsx','ml-2'),'LINT_NEG
 // A token value in the app's theme is refused there, where the product theme of the shell would accept it.
 assert.ok(findingsUnder(lintFailure,'apps/sample/src/theme/token-probe.css').includes('mpfrontend/no-handwritten-css'),'LINT_NEGATIVE_CONTROL_MISSING:app-theme-token');
 assert.ok(findingsUnder(lintFailure,'apps/sample/src/features/order-review/ui/decide-probe.tsx').includes('complexity'),'LINT_NEGATIVE_CONTROL_MISSING:view-complexity');
+// A relative import, imports without the blank line between their groups, and a return without a blank line before it.
+assert.ok(findingsUnder(lintFailure,'apps/sample/src/features/order-review/utils/relative-probe.ts').includes('mpfrontend/absolute-imports'),'LINT_NEGATIVE_CONTROL_MISSING:relative-import');
+assert.ok(findingsUnder(lintFailure,'apps/sample/src/features/order-review/utils/group-probe.ts').includes('mpfrontend/import-groups'),'LINT_NEGATIVE_CONTROL_MISSING:import-groups');
+assert.ok(findingsUnder(lintFailure,'apps/sample/src/features/order-review/utils/spacing-probe.ts').includes('@stylistic/padding-line-between-statements'),'LINT_NEGATIVE_CONTROL_MISSING:blank-line-before-return');
 for(const [stream,text] of [['stdout',lintRun.stdout],['stderr',lintRun.stderr]])assert.ok(!text.includes('Error reading "tsconfig.base.json"'),'the boundary rule finds the root TypeScript configuration ('+stream+')');
 console.log(JSON.stringify({stage:'lint-negative-controls',ok:true,observedFailures:lintRules}));
 for(const path of Object.keys(probes))await rm(join(workspace,path));
@@ -511,7 +539,7 @@ await writeFile(join(otherAppCode,'package.json'),JSON.stringify({name:'@indepen
 await writeFile(join(otherAppCode,'project.json'),JSON.stringify({name:'other-app-code',projectType:'library',tags:['type:app','scope:other','runtime:universal']}));
 await writeFile(join(otherAppCode,'src/index.ts'),"export const otherAppCode = 'other';\n");
 const crossAppProbe=join(workspace,'apps/sample/src/cross-app-probe.ts');
-await writeFile(crossAppProbe,"import { otherAppCode } from '@independent/other-app-code';\nexport const probe = otherAppCode;\n");
+await writeFile(crossAppProbe,"import { otherAppCode } from '@independent/other-app-code';\n\nexport const probe = otherAppCode;\n");
 const tagRun=await runBoth('pnpm',['exec','nx','run','sample:lint','--skip-nx-cache'],{expectedCode:1,capture:true});
 const tagFailure=tagRun.stdout+'\n'+tagRun.stderr;
 assert.ok(tagFailure.includes('A project tagged with "type:app" can only depend on libs tagged with "type:package"'),'TAG_CONSTRAINT_NOT_EXERCISED');
@@ -533,7 +561,7 @@ const withFixture=shellConfig.replace("locales: { en: { direction: 'ltr' } },","
 assert.notEqual(withFixture,shellConfig);await writeFile(shellConfigPath,withFixture);
 await writeFile(incompleteCatalog,"export default { skipToContent: '"+MARK+"Skip to content' };\n");
 const undefinedKeyProbe=join(shellSource,'document/undefined-key-probe.ts');
-await writeFile(undefinedKeyProbe,"import { messages } from './model/messages';\nconst t = messages.translator('en') as unknown as (key: string) => string;\nexport const probe = t('neverDefined');\n");
+await writeFile(undefinedKeyProbe,"import { messages } from '#src/document/model/messages';\n\nconst t = messages.translator('en') as unknown as (key: string) => string;\nexport const probe = t('neverDefined');\n");
 const catalogFailure=await run('pnpm',['exec','mpfrontend','catalog','check','--app','packages/shell','--json'],{expectedCode:3,capture:true});
 const catalogCodes=['UNUSED_KEY','UNDEFINED_KEY','MISSING_KEY','MISSING_LOCALE'];
 for(const code of catalogCodes)assert.ok(catalogFailure.includes('"'+code+'"'),'CATALOG_NEGATIVE_CONTROL_MISSING:'+code);
@@ -572,8 +600,9 @@ for(const catalogFile of await catalogFiles()){
 let catalogSets=0;
 for(const file of [...await filesUnder(shellSource),...await filesUnder(sampleSource)].filter(path=>/\.tsx?$/.test(path))){
   const source=await readFile(file,'utf8');
-  if(!source.includes("from './messages/en';"))continue;
-  const adopted=source.replace("from './messages/en';","from './messages/"+RTL+"';").replace("defaultLocale: 'en',","defaultLocale: '"+RTL+"',");
+  const base=/from '([^']*\/messages)\/en';/.exec(source);
+  if(!base)continue;
+  const adopted=source.replace(base[0],"from '"+base[1]+"/"+RTL+"';").replace("defaultLocale: 'en',","defaultLocale: '"+RTL+"',");
   assert.ok(!adopted.includes("'en'"),file);await writeFile(file,adopted);catalogSets++;
 }
 // The shell's document and preference catalogs, the app's catalog and the screen feature's.

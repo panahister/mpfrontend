@@ -1,22 +1,43 @@
 'use client';
+
+import { useEffect } from 'react';
 import { PageFrame } from '@mpfrontend/app-layout';
 import { Button } from '@mpfrontend/ui';
 import { ProductDocument, browserPreferences } from '__SHELL__';
-import { appId } from '../config/app';
-import { appNavigation } from '../config/navigation';
-import { appMessages } from '../i18n';
-import './globals.css';
+
+import { appId } from '@/config/app';
+import { appNavigation } from '@/config/navigation';
+import { appMessages } from '@/i18n';
+import '@/app/globals.css';
 
 /**
  * Replaces the root layout when it fails, so it renders the document itself: the same product document, with the
  * language, direction and theme the visitor chose, and without the providers (nothing here reads server data).
+ * The error is reported to the browser console, where an error monitor picks it up; the visitor sees only the
+ * digest, the reference Next.js also writes to the server log, so support can find the server side of it.
  */
-export default function GlobalError({ reset }: { error: Error & { digest?: string }; reset: () => void }) {
+export default function GlobalError({
+  error,
+  reset,
+}: {
+  error: Error & { digest?: string };
+  reset: () => void;
+}) {
   const preferences = browserPreferences();
   const t = appMessages.translator(preferences.locale);
+
+  useEffect(() => {
+    console.error(error);
+  }, [error]);
+
   return (
-    <ProductDocument preferences={preferences} brand={<a href="/">{appId}</a>} navigation={appNavigation(preferences.locale)}>
+    <ProductDocument
+      preferences={preferences}
+      brand={<a href="/">{appId}</a>}
+      navigation={appNavigation(preferences.locale)}
+    >
       <PageFrame title={t('errorTitle')}>
+        {error.digest ? <p>{t('errorReference', { digest: error.digest })}</p> : null}
         <Button onClick={reset}>{t('retry')}</Button>
       </PageFrame>
     </ProductDocument>

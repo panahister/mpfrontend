@@ -69,7 +69,7 @@ the nx-plugin README; never put the product's text into MP Frontend.
    reduce `src/theme/config.ts` and `src/config/app.ts` to re-exports of the shell's configuration.
 5. Switch app tests to Vitest, Testing Library and jsdom as the template does; the app's test command becomes
    `pnpm exec vitest run`. Framework packages keep `node:test`.
-6. Add `ftg: true` under `allowBuilds` and the `ftg` dependency (`github:sina-developer/FTG-CLI#v0.16.0`) and its
+6. Add `ftg: true` under `allowBuilds` and the `ftg` dependency (`github:sina-developer/FTG-CLI#v0.17.0`) and its
    peers to each app, copy the template's `ftg.config.ts`, `src/ftg/` and relay route, and mount `FtgRoot`. FTG-CLI
    is a private repository: ask the user to grant read access to every machine and CI runner; never embed a token.
 7. Delete `ftg.config.json`, the generated read models and validators, their manifest and `.ftg-write.lock`, and

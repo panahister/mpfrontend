@@ -112,6 +112,47 @@ On Linux (WSL, Node 24.19.0, pnpm 11.25.0): the consumer check passes with the f
 `pnpm check --skip-nx-cache` passes, and every negative control fails as expected. The consumer check has not run in
 its git mode (no git access to FTG-CLI there).
 
+### Absolute imports and blank lines (Dec 7, 2026)
+
+Asked after the 2.0 review: imports by absolute path and standard blank lines in TSX files.
+
+- **FTG-CLI 0.17.0** (commit `169cc6d`, tag `v0.17.0`): `importStyle: "alias"` writes every import between generated files
+  through the tsconfig alias, packages first. The app template sets it; the pin moved to `v0.17.0`.
+- **Lint** (`@mpfrontend/workspace-config`): `mpfrontend/absolute-imports` (fixable), `mpfrontend/import-groups` and
+  `@stylistic/padding-line-between-statements` with `spacingRules`. `public-entry` and the catalog check resolve
+  `@/` and `#src/` imports (the catalog check had silently stopped finding undefined keys behind an absolute import).
+- **Templates and generators** write `@/…` (apps) and `#src/…` (shell, packages: package.json `imports` for the
+  built files, tsconfig `paths` and a Vitest alias for the source) with the blank lines. Every `format` target runs
+  `eslint --fix` after Prettier: whether a statement spans lines depends on Prettier, so ftg leaves the blank lines of
+  its own files to that step.
+- **Consumer check**: negative controls for a relative import, ungrouped imports and a missing blank line.
+
+### Template review fixes (Dec 8, 2026)
+
+Fixes for the senior front-end review of the generated app, shell and feature:
+
+- **Bugs.** The API documentation link shows only where the route answers (`apiDocsEnabled()`); ftg permissions
+  report a bad snapshot as `error`, not `loading`; the access reload throws on a failed answer; the feature hook
+  cannot start twice; `coreRequest` times out after 10 seconds.
+- **Design.** One server reader of the visitor's preferences (`requestPreferences`, `requestLocale`); the access
+  snapshot is typed `PageAccess | null`; the screen documents the route props it may read and the panel takes its
+  request as a property; the feature hook has tests. Routes stay dynamic on purpose: the first paint needs the
+  visitor's language and theme from the cookie (written down in `src/i18n/server.ts` and the conventions).
+- **UX.** One Preferences menu in the header (a native disclosure); the brand choice only with more than one brand,
+  with catalog names; no fixed pixel width; the global error page logs and shows the digest.
+- **Security.** Security headers and a Content Security Policy in `next.config.mjs`. `'unsafe-inline'` scripts stay
+  allowed until a nonce middleware is added; `Strict-Transport-Security` is left to where TLS ends.
+- **Checks.** Template tests for each fix; the packed consumer check asserts the headers, a production CSP without
+  `eval`, and that production neither serves nor links the API documentation.
+
+### ftg colour roles and the Figma checklist (Dec 8, 2026)
+
+- The colour classes ftg's own markup uses had no theme entry, so they compiled to nothing (found while writing the
+  Figma checklist, confirmed in mp-test's built CSS). `@mpfrontend/ui/tailwind.css` now maps them to MP tokens.
+  Regression: `packages/ui/tests/tailwind-theme.test.ts` and the built-CSS stage of the packed consumer check.
+- `docs/FIGMA-FTG-COVERAGE.md` is the design brief and acceptance list for a Figma-led kit; regenerate it with
+  `node tools/design/figma-coverage.mjs` after each ftg upgrade.
+
 ### Not done
 
 - The `FTG_CLI_TOKEN` secret must be created in the repository settings before CI and the release workflow can pass.

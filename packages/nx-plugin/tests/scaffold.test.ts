@@ -61,6 +61,21 @@ test('the application template is a home route over the shell, wired for ftg, wi
   assert.match(app['src/ftg/permissions.ts']!, /reader\.can\(key\)/);
 });
 
+test('a generated app sends security headers, links the API documentation only where it answers, and reports errors', async () => {
+  const app = await applicationFiles('web', '@acme/shell');
+  const config = app['next.config.mjs']!;
+  for (const header of ['Content-Security-Policy', 'X-Content-Type-Options', 'X-Frame-Options', 'Referrer-Policy', 'Permissions-Policy'])
+    assert.ok(config.includes(header), header);
+  assert.match(config, /frame-ancestors 'none'/);
+  assert.match(app['src/config/navigation.ts']!, /apiDocs \? \[\{ href: '\/api\/docs'/);
+  assert.match(app['src/app/layout.tsx']!, /apiDocs: apiDocsEnabled\(\)/);
+  for (const route of ['src/app/api/docs/route.ts', 'src/app/api/docs/assets/[file]/route.ts', 'src/app/api/openapi/route.ts'])
+    assert.match(app[route]!, /if \(!apiDocsEnabled\(\)\) return new Response\(null, \{ status: 404 \}\)/, route);
+  assert.match(app['src/ftg/permissions.ts']!, /'ready' : 'error'/);
+  assert.match(app['src/ftg/request.ts']!, /AbortSignal\.timeout/);
+  assert.match(app['src/app/global-error.tsx']!, /console\.error\(error\)/);
+});
+
 test('create app writes the repository files of the layout standard without values', async () => {
   const app = await applicationFiles('web', '@acme/shell');
   assert.equal(app['.env.example'], '# Environment variables this app reads. Supply values from the deployment, never from this file.\nBFF_ORIGIN=\nBFF_SESSION_COOKIE=\nENABLE_API_DOCS=\n');
@@ -128,7 +143,7 @@ test('a feature follows the product registry: a product locale next to English, 
     const added = await createFeature({app: 'apps/web', name: 'order-review', root});
     assert.deepEqual(added.untranslated, ['apps/web/src/features/order-review/model/messages/' + RTL + '.ts']);
     const messages = await readFile(join(root, 'apps/web/src/features/order-review/model/messages.ts'), 'utf8');
-    assert.match(messages, /import qps_plocm from '\.\/messages\/qps-plocm';/);
+    assert.match(messages, /import qps_plocm from '@\/features\/order-review\/model\/messages\/qps-plocm';/);
     assert.match(messages, /translations: \{ 'qps-plocm': qps_plocm \},/);
     assert.match(await readFile(join(root, 'apps/web/src/features/order-review/model/messages/' + RTL + '.ts'), 'utf8'), /satisfies Translation<typeof base>/);
     // A product whose only locale is its own: that locale's catalog is the base, and no English file exists.
@@ -137,7 +152,7 @@ test('a feature follows the product registry: a product locale next to English, 
     assert.deepEqual(only.files.filter(path => path.includes('/model/messages')), ['apps/web/src/features/review/model/messages.ts', 'apps/web/src/features/review/model/messages/' + RTL + '.ts']);
     assert.deepEqual(only.untranslated, []);
     const base = await readFile(join(root, 'apps/web/src/features/review/model/messages.ts'), 'utf8');
-    assert.match(base, /import base from '\.\/messages\/qps-plocm';/);
+    assert.match(base, /import base from '@\/features\/review\/model\/messages\/qps-plocm';/);
     assert.match(base, /defaultLocale: 'qps-plocm',/);
     assert.match(base, /translations: \{\},/);
   } finally {
@@ -171,7 +186,8 @@ test('a route renders one feature screen through its public entry, and refuses u
     await createFeature({app: 'apps/web', name: 'archive', root});
     const detail = await createRoute({app: 'apps/web', path: 'archive/[position]', feature: 'archive', root});
     const page = await readFile(join(root, detail.files[0]!), 'utf8');
-    assert.match(page, /from '\.\.\/\.\.\/\.\.\/features\/archive';/);
+    // Routes import a feature by absolute path, never by a relative one.
+    assert.match(page, /from '@\/features\/archive';/);
     assert.match(page, /type Params = Promise<\{ position: string \}>;/);
     assert.match(page, /basePath="\/archive"/);
     await createRoute({app: 'apps/web', path: 'archive', feature: 'archive', root});

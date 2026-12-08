@@ -1,5 +1,6 @@
 import type {ESLint, Linter} from 'eslint';
 import css from '@eslint/css';
+import stylistic from '@stylistic/eslint-plugin';
 import nx from '@nx/eslint-plugin';
 import tseslint from 'typescript-eslint';
 import noHandwrittenCss from './rules/no-handwritten-css.js';
@@ -7,9 +8,12 @@ import noRawColor from './rules/no-raw-color.js';
 import publicEntry from './rules/public-entry.js';
 import noLiteralText from './rules/no-literal-text.js';
 import logicalProperties,{type PhysicalAllowance} from './rules/logical-properties.js';
+import absoluteImports from './rules/absolute-imports.js';
+import importGroups from './rules/import-groups.js';
 
 export {globalEntryAtRules,importAtRules} from './rules/no-handwritten-css.js';
 export {visibleTextAttributes} from './rules/no-literal-text.js';
+export {APP_PREFIX, PACKAGE_PREFIX} from './rules/local-imports.js';
 export type {PhysicalAllowance} from './rules/logical-properties.js';
 
 /** One constraint of `@nx/enforce-module-boundaries`, keyed by the project tags the generators write. */
@@ -62,6 +66,26 @@ export const defaultIgnores: readonly string[] = [
 ];
 
 export const codeFiles: readonly string[] = ['**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx}'];
+
+/**
+ * The blank lines of a code file (2.0.0), fixed by `eslint --fix`: after a directive (`'use client'`) and after the
+ * imports, before a `return`, after a group of declarations, around every multi-line statement and between
+ * top-level declarations. Prettier sets everything else (indentation, line width, quotes).
+ */
+export const spacingRules: readonly Readonly<Record<string, unknown>>[] = [
+  {blankLine: 'always', prev: 'directive', next: '*'},
+  {blankLine: 'any', prev: 'directive', next: 'directive'},
+  {blankLine: 'always', prev: 'import', next: '*'},
+  {blankLine: 'any', prev: 'import', next: 'import'},
+  {blankLine: 'always', prev: '*', next: 'return'},
+  {blankLine: 'always', prev: ['const', 'let', 'var'], next: '*'},
+  {blankLine: 'any', prev: ['const', 'let', 'var'], next: ['const', 'let', 'var']},
+  {blankLine: 'always', prev: '*', next: ['multiline-block-like', 'multiline-expression', 'multiline-const', 'multiline-let', 'multiline-export']},
+  {blankLine: 'always', prev: ['multiline-block-like', 'multiline-expression', 'multiline-const', 'multiline-let', 'multiline-export'], next: '*'},
+  {blankLine: 'always', prev: '*', next: ['function', 'class', 'interface', 'type', 'export']},
+  {blankLine: 'always', prev: ['function', 'class', 'interface', 'type'], next: '*'},
+  {blankLine: 'any', prev: 'export', next: 'export'},
+];
 export const styleFiles: readonly string[] = ['**/*.css'];
 
 export type WorkspaceConfigOptions = Readonly<{
@@ -92,7 +116,7 @@ export type WorkspaceConfigOptions = Readonly<{
 export const plugin: ESLint.Plugin = {
   meta: {name: '@mpfrontend/workspace-config'},
   rules: {'no-raw-color': noRawColor, 'no-handwritten-css': noHandwrittenCss, 'public-entry': publicEntry, 'no-literal-text': noLiteralText,
-    'logical-properties': logicalProperties},
+    'logical-properties': logicalProperties, 'absolute-imports': absoluteImports, 'import-groups': importGroups},
 };
 
 /**
@@ -113,7 +137,7 @@ export function workspaceConfig(options: WorkspaceConfigOptions = {}): Linter.Co
     {
       name: 'mpfrontend/code',
       files: [...codeFiles],
-      plugins: {'@nx': nx as unknown as ESLint.Plugin, mpfrontend: plugin},
+      plugins: {'@nx': nx as unknown as ESLint.Plugin, mpfrontend: plugin, '@stylistic': stylistic as unknown as ESLint.Plugin},
       rules: {
         '@nx/enforce-module-boundaries': ['error', {
           enforceBuildableLibDependency: true,
@@ -128,6 +152,10 @@ export function workspaceConfig(options: WorkspaceConfigOptions = {}): Linter.Co
         'mpfrontend/public-entry': 'error',
         'mpfrontend/no-literal-text': ['error', {translators: [...(options.translators ?? ['t'])], allow: [...(options.allowedText ?? [])]}],
         'mpfrontend/logical-properties': physical,
+        // Imports by absolute path (@/... in an app, #src/... in a package), packages first, then the project's own.
+        'mpfrontend/absolute-imports': 'error',
+        'mpfrontend/import-groups': 'error',
+        '@stylistic/padding-line-between-statements': ['error', ...spacingRules.map(entry => ({...entry}))],
       },
     },
     {

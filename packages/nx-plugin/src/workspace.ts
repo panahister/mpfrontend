@@ -10,12 +10,12 @@ export const COHORT={cli:'2.0.0',nxPlugin:'2.0.0',workspaceConfig:'2.0.0'} as co
  * The ftg package (FTG-CLI): forms, tables and permissions generated from the API contract. It is a private git
  * package pinned to a release tag, so a workspace's machine and CI need read access to its repository.
  */
-export const FTG_PACKAGE='github:sina-developer/FTG-CLI#v0.16.0';
+export const FTG_PACKAGE='github:sina-developer/FTG-CLI#v0.17.0';
 /**
  * pnpm builds a git package (ftg's `prepare` writes its dist) only when allowBuilds names that exact commit; the
  * commit of the tag above. Move both together.
  */
-export const FTG_BUILD_APPROVAL='ftg@git+https://github.com/sina-developer/FTG-CLI.git#92b6a5c04a6909cf839c721ccd6c7c7ec15b84a1';
+export const FTG_BUILD_APPROVAL='ftg@git+https://github.com/sina-developer/FTG-CLI.git#169cc6d2badba92a36e84ee8e1faeba84879d991';
 /** The scope of the framework packages, bound to the registry that publishes them. */
 export const NPMRC='@mpfrontend:registry=https://registry.npmjs.org/\nsave-exact=true\n';
 /** Tool versions the quality profile is verified with. */
@@ -23,7 +23,7 @@ export const QUALITY_TOOLS={eslint:'10.12.0',prettier:'3.9.9',tsx:'4.23.15'} as 
 /** Workspace scripts. `check` is the gate that CI and the CI-neutral script run. */
 export const WORKSPACE_SCRIPTS={
   build:'nx run-many -t build',
-  format:'prettier --write .',
+  format:'prettier --write . && nx run-many -t format',
   'format:check':'prettier --check .',
   lint:'nx run-many -t lint',
   test:'nx run-many -t test',
@@ -158,8 +158,8 @@ Run \`pnpm check\` before a change is reviewed. It runs the format check, then l
 ftg-validate and catalog-check of every project. Lint fails on an import across app boundaries, on a raw
 colour outside the product theme, on any rule in an app's global style entry or theme file (they only import),
 on hand-written CSS anywhere else, on a function in a \`ui/\` folder that decides too much or runs too long, on a
-physical left or right where a logical start or end belongs, and on literal user-visible text or translated
-text joined to other text. Every visible text is a catalog
+physical left or right where a logical start or end belongs, on literal user-visible text or translated
+text joined to other text, on a relative import, and on missing blank lines. Every visible text is a catalog
 message; the catalog check fails on a key missing in a locale, an unused key, a key that code uses and the
 base does not define, or differing parameters.
 Fix the code; do not weaken a rule to pass the check.
@@ -178,6 +178,12 @@ event handler with more than one step) goes to a custom hook in \`hooks/\`. Whil
 ask of each line: does it compute, parse, validate or format? A util. Does it hold state, run an effect or fetch?
 A hook. Would you want a unit test for it? Then it does not belong in the component. Does another component have
 the same logic? Share it: \`src/utils/\`, \`src/hooks/\`, or a package when two apps need it.
+
+Code under \`src/\` imports the project's own files by absolute path: \`@/...\` in an app (tsconfig \`paths\`) and
+\`#src/...\` in a package (package.json \`imports\`), never \`./\` or \`../\`. Imports come in two groups, packages
+first, then the project's own, with one blank line between them. A blank line follows a directive (\`'use client'\`)
+and the imports, precedes a \`return\`, follows a group of declarations, and surrounds every multi-line statement and
+top-level declaration. \`pnpm exec eslint --fix\` writes all of this; Prettier formats the rest.
 
 Apps and the shell test with Vitest and Testing Library in a DOM (ftg writes its tests that way too); a unit test
 sits beside the file it tests.

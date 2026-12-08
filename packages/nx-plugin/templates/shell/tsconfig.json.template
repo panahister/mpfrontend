@@ -2,7 +2,10 @@
   "extends": "@mpfrontend/workspace-config/tsconfig/library.json",
   "compilerOptions": {
     "noEmit": true,
-    "types": ["vitest/globals"]
+    "types": ["vitest/globals"],
+    "paths": {
+      "#src/*": ["./src/*"]
+    }
   },
   "include": ["src/**/*.ts", "src/**/*.tsx", "vitest.config.ts"]
 }

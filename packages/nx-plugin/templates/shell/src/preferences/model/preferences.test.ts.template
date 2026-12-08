@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest';
-import { brandCookie, localeRegistry, preferenceCookie } from '../../config/app';
-import { changePreference, readPreferences } from './preferences';
+
+import { brandCookie, localeRegistry, preferenceCookie } from '#src/config/app';
+import { changePreference, readPreferences } from '#src/preferences/model/preferences';
 
 const jar = (values: Record<string, string>) => (name: string) => values[name];
 // The test follows the product registry, so it holds when the product adds or replaces locales.
@@ -11,21 +12,26 @@ test('preferences come from the shared preference cookie and the brand cookie', 
     [preferenceCookie.name]: 'lang=' + chosen + '&theme=dark',
     [brandCookie]: 'neutral',
   });
+
   expect(readPreferences(cookies)).toEqual({ locale: chosen, brand: 'neutral', mode: 'dark' });
 });
 
 test('missing or invalid values fall back to the defaults and are never echoed', () => {
   const defaults = { locale: localeRegistry.defaultLocale, brand: 'neutral', mode: 'system' };
+
   expect(readPreferences(jar({}))).toEqual(defaults);
+
   const hostile = jar({
     [preferenceCookie.name]: 'lang=<x>&theme=bright&role=admin',
     [brandCookie]: 'other',
   });
+
   expect(readPreferences(hostile)).toEqual(defaults);
 });
 
 test('a change is validated like a cookie value and keeps the other preferences', () => {
   const current = readPreferences(jar({}));
+
   expect(changePreference(current, 'mode', 'dark')).toEqual({ ...current, mode: 'dark' });
   expect(changePreference(current, 'mode', 'bright')).toEqual(current);
   expect(changePreference(current, 'brand', 'unregistered')).toEqual(current);

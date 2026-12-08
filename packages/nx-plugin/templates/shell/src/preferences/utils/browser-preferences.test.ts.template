@@ -1,6 +1,11 @@
 import { expect, test } from 'vitest';
-import { brandCookie, localeRegistry } from '../../config/app';
-import { applyPreferences, browserPreferences, cookieValue } from './browser-preferences';
+
+import { brandCookie, localeRegistry } from '#src/config/app';
+import {
+  applyPreferences,
+  browserPreferences,
+  cookieValue,
+} from '#src/preferences/utils/browser-preferences';
 
 test('a cookie value is found by its exact name and decoded', () => {
   expect(cookieValue('a=1; mp_preferences=lang%3Den; b=2', 'mp_preferences')).toBe('lang=en');
@@ -18,7 +23,9 @@ test('browser preferences are validated like server ones', () => {
 
 test('applied preferences reach the document element', () => {
   const root = document.createElement('html');
+
   applyPreferences(root, { locale: 'en', brand: 'neutral', mode: 'dark' }, 'ltr');
+
   expect([root.lang, root.dir, root.dataset.brand, root.dataset.mode]).toEqual([
     'en',
     'ltr',

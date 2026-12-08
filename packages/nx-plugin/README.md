@@ -13,7 +13,7 @@ application template (`templates/next`). `createFeature`/`featureFiles`, `create
 `createPackage`/`packageFiles` implement `mpfrontend create feature|route|package`, and the Nx generators
 `application`, `feature`, `route` and `package` in `generators.json` write the same files through the
 Nx tree. `FTG_PACKAGE` is the pin of the `ftg` package (FTG-CLI) that every app gets,
-`github:sina-developer/FTG-CLI#v0.16.0`. These functions refuse existing destinations rather than
+`github:sina-developer/FTG-CLI#v0.17.0`. These functions refuse existing destinations rather than
 merging into user files. Creation is not a filesystem transaction: a write failure can leave an owned
 partial **new** directory to inspect, never automatically delete or overwrite. Dry-run writes nothing.
 Workspace initialization does not invent an API/DLS, authorization, runtime profile, Git history or

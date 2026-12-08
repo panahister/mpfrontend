@@ -1,5 +1,5 @@
-import { appId, bffOrigin, bffSessionCookie } from '../../../../config/server';
-import { transferHandler, type TransferContext } from '../../../../api/server/transfer';
+import { appId, bffOrigin, bffSessionCookie } from '@/config/server';
+import { transferHandler, type TransferContext } from '@/api/server/transfer';
 
 /**
  * Relays the BFF's streamed routes under `/<app>/transfer/`: uploads and downloads pass as streams. The

@@ -35,7 +35,8 @@ test('init writes the quality profile, the check and a CI-neutral gate', () => {
   assert.equal(manifest.scripts['format:check'], 'prettier --check .');
   // The module boundary rule reads the root tsconfig.base.json; without it, it prints a read error when it fires.
   assert.equal(JSON.parse(files['tsconfig.base.json']!).extends, '@mpfrontend/workspace-config/tsconfig/base.json');
-  assert.equal(manifest.scripts.format, 'prettier --write .');
+  // Prettier, then every project's format target, which also writes the lint fixes (imports, blank lines).
+  assert.equal(manifest.scripts.format, 'prettier --write . && nx run-many -t format');
   for (const dependency of ['@mpfrontend/workspace-config', 'eslint', 'prettier', 'tsx', 'nx', 'typescript']) {
     assert.ok(manifest.devDependencies[dependency], dependency + ' is pinned by init');
   }
@@ -61,7 +62,7 @@ test('init writes the quality profile, the check and a CI-neutral gate', () => {
 test('create app writes format, format:check, lint and test targets and extends the shared configuration', async () => {
   const files = await applicationFiles('sample', '@consumer/shell');
   const project = JSON.parse(files['project.json']!);
-  assert.equal(project.targets.format.options.command, 'pnpm exec prettier --write apps/sample');
+  assert.equal(project.targets.format.options.command, 'pnpm exec prettier --write apps/sample && pnpm exec eslint --fix apps/sample');
   assert.equal(project.targets['format:check'].options.command, 'pnpm exec prettier --check apps/sample');
   assert.equal(project.targets.lint.options.command, 'pnpm exec eslint apps/sample');
   // Apps test with Vitest and Testing Library in a DOM, as ftg's generated tests do.

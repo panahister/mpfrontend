@@ -88,7 +88,7 @@ remain local to that consumer. MP Frontend does not fetch or publish the design 
 Both modes write the same quality profile and the same product shell, `packages/shell`, which owns the document,
 providers, preference controls, locales, brands and theme of every app. The workspace pins
 `@mpfrontend/workspace-config`, ESLint and Prettier, and every app pins the `ftg` package
-(`github:sina-developer/FTG-CLI#v0.16.0`); its root `eslint.config.mjs` and `prettier.config.mjs` re-export the shared profile.
+(`github:sina-developer/FTG-CLI#v0.17.0`); its root `eslint.config.mjs` and `prettier.config.mjs` re-export the shared profile.
 `pnpm check` runs the format check, then lint, typecheck, test, build, ftg-validate and catalog-check of every
 project; `tools/ci/check.sh` runs a frozen install and the uncached check in any CI, and
 `.github/workflows/check.yml` runs that script on GitHub Actions. Every app that `mpfrontend create app`

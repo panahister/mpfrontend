@@ -1,10 +1,12 @@
 import type { ReactNode } from 'react';
+import type { PageAccess } from '@mpfrontend/access-core';
 import { AppFrame, AppHeader, Navigation, type NavigationItem } from '@mpfrontend/app-layout';
-import { localeRegistry } from '../config/app';
-import { PreferenceControls } from '../preferences/ui/preference-controls';
-import type { Preferences } from '../preferences/model/preferences';
-import { messages } from './model/messages';
-import { Providers } from './providers';
+
+import { localeRegistry } from '#src/config/app';
+import { PreferenceControls } from '#src/preferences/ui/preference-controls';
+import type { Preferences } from '#src/preferences/model/preferences';
+import { messages } from '#src/document/model/messages';
+import { Providers } from '#src/document/providers';
 
 export type ProductDocumentProps = Readonly<{
   /** The visitor's validated preferences: language, direction, brand and mode of the first paint. */
@@ -15,9 +17,10 @@ export type ProductDocumentProps = Readonly<{
   navigation: readonly NavigationItem[];
   /**
    * The access snapshot the client providers start from. Without it the document is drawn without providers, as
-   * the global error page needs: nothing there reads server data.
+   * the global error page needs: nothing there reads server data. `null` means the access loader refused; every
+   * entry is then closed.
    */
-  access?: unknown;
+  access?: PageAccess | null;
   children: ReactNode;
 }>;
 
@@ -34,6 +37,7 @@ export function ProductDocument({
   children,
 }: ProductDocumentProps) {
   const t = messages.translator(preferences.locale);
+
   const frame = (
     <AppFrame
       skipLinkLabel={t('skipToContent')}
@@ -48,6 +52,7 @@ export function ProductDocument({
       {children}
     </AppFrame>
   );
+
   return (
     <html
       lang={preferences.locale}

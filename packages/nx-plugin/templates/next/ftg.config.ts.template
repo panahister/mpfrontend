@@ -15,5 +15,7 @@ export default defineConfig({
   ui: { kit: 'custom', importPath: '@mpfrontend/ui/ftg' },
   // Lint lets code outside an entity import only its index.ts; generated forms and tables do the same.
   entityImports: 'entry',
+  // Lint forbids relative imports: every import ftg writes between the app's files uses the `@/` alias.
+  importStyle: 'alias',
   registry: { widgets: [], dataSources: [], transforms: [] },
 });

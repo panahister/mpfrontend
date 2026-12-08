@@ -1,13 +1,15 @@
 'use client';
+
 import type { ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
 import { FtgProvider } from 'ftg/form';
-import conventions from './apis/core/conventions';
-import { ui } from './ftg.ui';
-import en from './labels/en.json';
-import { accessPermissions } from './permissions';
-import { dataSources, widgets } from './registry';
-import { coreRequest } from './request';
+
+import conventions from '@/ftg/apis/core/conventions';
+import { ui } from '@/ftg/ftg.ui';
+import en from '@/ftg/labels/en.json';
+import { accessPermissions } from '@/ftg/permissions';
+import { dataSources, widgets } from '@/ftg/registry';
+import { coreRequest } from '@/ftg/request';
 
 /** ftg's label catalogs by locale (`src/ftg/labels/<locale>.json`). Add a locale here when ftg.config.ts lists it. */
 const labels: Readonly<Record<string, Record<string, string>>> = { en };
@@ -19,6 +21,7 @@ const labels: Readonly<Record<string, Record<string, string>>> = { en };
  */
 export function FtgRoot({ locale, children }: { locale: string; children: ReactNode }) {
   const router = useRouter();
+
   return (
     <FtgProvider
       ui={ui}

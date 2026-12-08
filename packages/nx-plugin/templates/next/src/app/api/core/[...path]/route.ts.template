@@ -1,5 +1,5 @@
-import { appId, bffOrigin, bffSessionCookie } from '../../../../config/server';
-import { transferHandler, type TransferContext } from '../../../../api/server/transfer';
+import { appId, bffOrigin, bffSessionCookie } from '@/config/server';
+import { transferHandler, type TransferContext } from '@/api/server/transfer';
 
 /**
  * The `core` API of the ftg forms and tables: `/api/core/<path>` is relayed to the BFF under `/<app>/<path>` with

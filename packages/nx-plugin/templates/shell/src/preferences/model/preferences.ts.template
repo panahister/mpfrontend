@@ -1,11 +1,12 @@
 import { validMode, type Mode } from '@mpfrontend/tokens';
+
 import {
   brandCookie,
   localeRegistry,
   preferenceCookie,
   validBrand,
   type Brand,
-} from '../../config/app';
+} from '#src/config/app';
 
 export type ProductLocale = (typeof localeRegistry.locales)[number];
 /** The presentation preferences of a visitor. They change presentation only, never authority. */
@@ -20,6 +21,7 @@ export const modes = ['light', 'dark', 'system'] as const;
  */
 export function readPreferences(cookie: (name: string) => string | undefined): Preferences {
   const shared = preferenceCookie.parse(cookie(preferenceCookie.name));
+
   return {
     locale: localeRegistry.locale(shared.lang),
     brand: validBrand(cookie(brandCookie)),

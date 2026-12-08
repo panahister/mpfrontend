@@ -10,7 +10,7 @@ This package installs one executable, `mpfrontend`. Until 1.2.0 it was `@mpfront
 `ftg` with the commands `ftg generate` and `ftg check` (read models, standalone Ajv validators, `ftg.config.json`,
 a generation manifest and a `.ftg-write.lock` marker). 2.0.0 removed them. Forms, tables and their permissions come
 from `ftg`, the CLI of the separate package [FTG-CLI](https://github.com/sina-developer/FTG-CLI), which every
-generated app pins as `github:sina-developer/FTG-CLI#v0.16.0`; see
+generated app pins as `github:sina-developer/FTG-CLI#v0.17.0`; see
 [Forms and tables](https://github.com/panahister/mpfrontend/blob/main/docs/CLI-GUIDE.md#forms-and-tables-ftg).
 
 ## Repository commands

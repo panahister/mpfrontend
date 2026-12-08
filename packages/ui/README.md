@@ -7,7 +7,10 @@ states the compatibility policy and [Implementation status](https://github.com/p
 evidence.
 
 Import `@mpfrontend/ui/tailwind.css` from the consumer's Tailwind v4 entry so its compiler scans the
-published JavaScript for structural utility classes. Import `@mpfrontend/ui/styles.css` for semantic
+published JavaScript for structural utility classes. It also maps the colour roles ftg's own
+markup uses (`muted-foreground`, `destructive`, `popover`, `accent`, `ring` and the rest of the shadcn names) to MP
+tokens in an inline Tailwind theme, so the parts ftg draws itself (helper and error text, pop-up lists, chips) follow
+the brand and the mode. Import `@mpfrontend/ui/styles.css` for semantic
 token-driven state and color rules. Product values, icons, typography and DLS composition remain in the
 consumer adapter/theme. The application frame (skip link, header, navigation, page frame) is the separate
 package `@mpfrontend/app-layout`.

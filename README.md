@@ -118,7 +118,7 @@ design tool. Use `--design-source existing` when your product already owns an ap
 `init` also writes the product shell, `packages/shell`: the document, providers, preference controls, locales, brands
 and theme that every app renders. `pnpm check` runs formatting, lint, type checks, tests, builds, `ftg-validate` and the
 catalog check of every project. Forms and tables come from `ftg` (FTG-CLI), which every app pins as
-`github:sina-developer/FTG-CLI#v0.16.0`. It is a private repository, so `pnpm install` on a developer machine and in CI
+`github:sina-developer/FTG-CLI#v0.17.0`. It is a private repository, so `pnpm install` on a developer machine and in CI
 needs read access to it. Supply your approved OpenAPI contract as the workspace's `contracts/README.md` says, then run
 `ftg generate form` or `ftg generate table` inside an app. The workspace's own README lists the next steps (features,
 routes, shared packages, the optional design source and AI procedures), and the [CLI guide](docs/CLI-GUIDE.md)
@@ -347,7 +347,7 @@ reviewable contract surface so product engineers can implement the behavior that
 
 Since 2.0.0, forms, tables and their permissions come from `ftg`, the CLI of
 [FTG-CLI](https://github.com/sina-developer/FTG-CLI). MP Frontend's own generator, which also answered to `ftg`, is
-retired. Every generated app pins `ftg` as `github:sina-developer/FTG-CLI#v0.16.0`, and the workspace allows pnpm to
+retired. Every generated app pins `ftg` as `github:sina-developer/FTG-CLI#v0.17.0`, and the workspace allows pnpm to
 build it (`ftg: true` under `allowBuilds`).
 The repository is private, so every machine and CI runner that installs the workspace needs read access to it.
 

@@ -5,7 +5,9 @@ export default defineMessages({
   home: 'Home',
   docs: 'API documentation',
   homeTitle: 'Welcome',
-  homeIntro: 'Forms and tables are generated from the API contract with ftg. Screens of your own are features.',
+  homeIntro:
+    'Forms and tables are generated from the API contract with ftg. Screens of your own are features.',
   errorTitle: 'Something went wrong',
+  errorReference: 'Reference: {digest}',
   retry: 'Try again',
 });

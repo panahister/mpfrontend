@@ -1,11 +1,18 @@
 import { expect, test, vi } from 'vitest';
-import { CORE_API_BASE, coreRequest, requestInit } from './request';
+
+import { CORE_API_BASE, CORE_REQUEST_TIMEOUT_MS, coreRequest, requestInit } from '@/ftg/request';
 
 test('a JSON body is sent as JSON, a call without one sends no body', () => {
-  const post = requestInit({ method: 'POST', path: '/orders', body: { name: 'a' } });
+  const post = requestInit({
+    method: 'POST',
+    path: '/orders',
+    body: { name: 'a' },
+  });
+
   expect(post.body).toBe('{"name":"a"}');
   expect(post.headers).toMatchObject({ 'content-type': 'application/json' });
   const get = requestInit({ method: 'GET', path: '/orders' });
+
   expect(get.body).toBeUndefined();
   expect(get.headers).not.toHaveProperty('content-type');
 });
@@ -13,13 +20,46 @@ test('a JSON body is sent as JSON, a call without one sends no body', () => {
 test('form data is passed as it is, so the browser writes its content type', () => {
   const body = new FormData();
   const init = requestInit({ method: 'POST', path: '/files', body });
+
   expect(init.body).toBe(body);
   expect(init.headers).not.toHaveProperty('content-type');
 });
 
 test('calls go to the app relay and an answer that is not JSON is null', async () => {
   const send = vi.fn(async () => new Response('down', { status: 503 }));
-  const response = await coreRequest({ method: 'GET', path: '/orders?page=0' }, send as unknown as typeof fetch);
-  expect(send).toHaveBeenCalledWith(CORE_API_BASE + '/orders?page=0', expect.objectContaining({ method: 'GET' }));
+
+  const response = await coreRequest(
+    { method: 'GET', path: '/orders?page=0' },
+    send as unknown as typeof fetch,
+  );
+
+  expect(send).toHaveBeenCalledWith(
+    CORE_API_BASE + '/orders?page=0',
+    expect.objectContaining({ method: 'GET' }),
+  );
+
   expect(response).toEqual({ status: 503, data: null });
+});
+
+test('every call carries a signal that ends it after the timeout', async () => {
+  expect(requestInit({ method: 'GET', path: '/orders' }).signal).toBeInstanceOf(AbortSignal);
+
+  const stopped = new AbortController();
+  const init = requestInit({ method: 'GET', path: '/orders' }, stopped.signal);
+
+  stopped.abort(new DOMException('timed out', 'TimeoutError'));
+  expect(init.signal?.aborted).toBe(true);
+
+  const send = vi.fn(
+    (_url: string, options: RequestInit) =>
+      new Promise<Response>((_resolve, reject) =>
+        options.signal?.addEventListener('abort', () => reject(options.signal?.reason)),
+      ),
+  );
+
+  await expect(
+    coreRequest({ method: 'GET', path: '/slow' }, send as unknown as typeof fetch, 5),
+  ).rejects.toThrow();
+
+  expect(CORE_REQUEST_TIMEOUT_MS).toBeGreaterThan(0);
 });
